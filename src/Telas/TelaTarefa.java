@@ -272,7 +272,6 @@ public class TelaTarefa extends javax.swing.JFrame {
     private void initComponents() {
 
         desktopPane = new javax.swing.JDesktopPane();
-        jPanel1 = new javax.swing.JPanel();
         scrollPainelCards = new javax.swing.JScrollPane();
         pnlListaTarefas = new javax.swing.JPanel();
         btnEstudo = new javax.swing.JButton();
@@ -295,15 +294,14 @@ public class TelaTarefa extends javax.swing.JFrame {
         mnTutorial = new javax.swing.JMenuItem();
         mnIndicadorTempo = new javax.swing.JMenu();
         mnIndicadorVG = new javax.swing.JMenuItem();
+        mnMonitoramento = new javax.swing.JMenuItem();
+        mnProgramadas = new javax.swing.JMenuItem();
+        mnValor = new javax.swing.JMenuItem();
         Sair = new javax.swing.JMenu();
         mnSair = new javax.swing.JMenuItem();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Minhas Tarefas");
-
-        desktopPane.setBackground(new java.awt.Color(23, 37, 84));
-
-        jPanel1.setBackground(new java.awt.Color(15, 23, 42));
 
         pnlListaTarefas.setLayout(new javax.swing.BoxLayout(pnlListaTarefas, javax.swing.BoxLayout.Y_AXIS));
         scrollPainelCards.setViewportView(pnlListaTarefas);
@@ -399,100 +397,96 @@ public class TelaTarefa extends javax.swing.JFrame {
         lblMensagem.setForeground(new java.awt.Color(255, 255, 255));
         lblMensagem.setText("Tutorial Mensagem");
 
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(412, 412, 412)
-                .addComponent(btnNovaTarefa, javax.swing.GroupLayout.DEFAULT_SIZE, 411, Short.MAX_VALUE)
-                .addGap(425, 425, 425))
-            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(jPanel1Layout.createSequentialGroup()
-                    .addContainerGap()
-                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGroup(jPanel1Layout.createSequentialGroup()
-                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                                .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel1Layout.createSequentialGroup()
-                                    .addComponent(lblFrase)
-                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                    .addComponent(nomeUsuario)
-                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(lblSelecionarTopico))
-                                .addGroup(jPanel1Layout.createSequentialGroup()
-                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 61, Short.MAX_VALUE)
-                                    .addComponent(btnEstudo, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)
-                                    .addGap(18, 18, 18)
-                                    .addComponent(btnCasa, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)
-                                    .addGap(18, 18, 18)
-                                    .addComponent(btnProjeto, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)
-                                    .addGap(18, 18, 18)
-                                    .addComponent(btnRotina, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)
-                                    .addGap(19, 19, 19)
-                                    .addComponent(btnTrabalho, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)
-                                    .addGap(18, 18, 18)
-                                    .addComponent(btnViagem, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)))
-                            .addGap(18, 18, 18)
-                            .addComponent(btnPesquisa, javax.swing.GroupLayout.DEFAULT_SIZE, 144, Short.MAX_VALUE)
-                            .addGap(18, 18, 18)
-                            .addComponent(btnLivro, javax.swing.GroupLayout.DEFAULT_SIZE, 144, Short.MAX_VALUE)
-                            .addGap(18, 18, 18)
-                            .addComponent(btnOutro, javax.swing.GroupLayout.DEFAULT_SIZE, 144, Short.MAX_VALUE))
-                        .addGroup(jPanel1Layout.createSequentialGroup()
-                            .addGap(13, 13, 13)
-                            .addComponent(lblMensagem)))
-                    .addGap(124, 124, 124))
-                .addComponent(scrollPainelCards))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                .addContainerGap(546, Short.MAX_VALUE)
-                .addComponent(btnNovaTarefa, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(33, 33, 33))
-            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(jPanel1Layout.createSequentialGroup()
-                    .addContainerGap()
-                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(lblSelecionarTopico)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblFrase)
-                            .addComponent(nomeUsuario)))
-                    .addGap(8, 8, 8)
-                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(btnCasa, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnProjeto, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnRotina, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnTrabalho, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnViagem, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnLivro, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnOutro, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnEstudo, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                    .addComponent(scrollPainelCards, javax.swing.GroupLayout.DEFAULT_SIZE, 462, Short.MAX_VALUE)
-                    .addGap(54, 54, 54)
-                    .addComponent(lblMensagem)
-                    .addGap(7, 7, 7)))
-        );
-
-        btnNovaTarefa.getAccessibleContext().setAccessibleName("Clique aqui para Criar Tarefa");
-
-        desktopPane.setLayer(jPanel1, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(scrollPainelCards, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnEstudo, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnCasa, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnProjeto, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnRotina, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnTrabalho, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnViagem, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnLivro, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnPesquisa, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnOutro, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(lblSelecionarTopico, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(btnNovaTarefa, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(lblFrase, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(nomeUsuario, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        desktopPane.setLayer(lblMensagem, javax.swing.JLayeredPane.DEFAULT_LAYER);
 
         javax.swing.GroupLayout desktopPaneLayout = new javax.swing.GroupLayout(desktopPane);
         desktopPane.setLayout(desktopPaneLayout);
         desktopPaneLayout.setHorizontalGroup(
             desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(desktopPaneLayout.createSequentialGroup()
+                .addGroup(desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(desktopPaneLayout.createSequentialGroup()
+                        .addGroup(desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, desktopPaneLayout.createSequentialGroup()
+                                .addContainerGap()
+                                .addComponent(lblFrase)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(nomeUsuario)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(lblSelecionarTopico))
+                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, desktopPaneLayout.createSequentialGroup()
+                                .addGap(44, 44, 44)
+                                .addComponent(btnEstudo)
+                                .addGap(18, 18, 18)
+                                .addComponent(btnCasa)
+                                .addGap(18, 18, 18)
+                                .addComponent(btnProjeto)
+                                .addGap(18, 18, 18)
+                                .addComponent(btnRotina)
+                                .addGap(19, 19, 19)
+                                .addComponent(btnTrabalho)
+                                .addGap(18, 18, 18)
+                                .addComponent(btnViagem)))
+                        .addGap(18, 18, 18)
+                        .addComponent(btnPesquisa)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnLivro)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnOutro))
+                    .addGroup(desktopPaneLayout.createSequentialGroup()
+                        .addGap(19, 19, 19)
+                        .addGroup(desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(scrollPainelCards, javax.swing.GroupLayout.PREFERRED_SIZE, 808, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblMensagem)
+                            .addGroup(desktopPaneLayout.createSequentialGroup()
+                                .addGap(262, 262, 262)
+                                .addComponent(btnNovaTarefa, javax.swing.GroupLayout.PREFERRED_SIZE, 274, javax.swing.GroupLayout.PREFERRED_SIZE)))))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         desktopPaneLayout.setVerticalGroup(
             desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(desktopPaneLayout.createSequentialGroup()
-                .addGap(19, 19, 19)
-                .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addContainerGap())
+                .addContainerGap()
+                .addGroup(desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblSelecionarTopico)
+                    .addGroup(desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblFrase)
+                        .addComponent(nomeUsuario)))
+                .addGap(8, 8, 8)
+                .addGroup(desktopPaneLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnCasa)
+                    .addComponent(btnProjeto)
+                    .addComponent(btnRotina)
+                    .addComponent(btnTrabalho)
+                    .addComponent(btnViagem)
+                    .addComponent(btnLivro)
+                    .addComponent(btnPesquisa)
+                    .addComponent(btnOutro)
+                    .addComponent(btnEstudo))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(scrollPainelCards, javax.swing.GroupLayout.PREFERRED_SIZE, 451, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnNovaTarefa, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(lblMensagem)
+                .addContainerGap(38, Short.MAX_VALUE))
         );
+
+        btnNovaTarefa.getAccessibleContext().setAccessibleName("Clique aqui para Criar Tarefa");
 
         MnConfiguracao.setForeground(new java.awt.Color(0, 51, 255));
         MnConfiguracao.setText("Configurações");
@@ -532,6 +526,33 @@ public class TelaTarefa extends javax.swing.JFrame {
         });
         mnIndicadorTempo.add(mnIndicadorVG);
 
+        mnMonitoramento.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_M, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        mnMonitoramento.setText("Monitoramento");
+        mnMonitoramento.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                mnMonitoramentoActionPerformed(evt);
+            }
+        });
+        mnIndicadorTempo.add(mnMonitoramento);
+
+        mnProgramadas.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_P, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        mnProgramadas.setText("Programadas");
+        mnProgramadas.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                mnProgramadasActionPerformed(evt);
+            }
+        });
+        mnIndicadorTempo.add(mnProgramadas);
+
+        mnValor.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        mnValor.setText("Valor Tempo");
+        mnValor.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                mnValorActionPerformed(evt);
+            }
+        });
+        mnIndicadorTempo.add(mnValor);
+
         mnItens.add(mnIndicadorTempo);
 
         Sair.setText("Sair");
@@ -567,11 +588,12 @@ public class TelaTarefa extends javax.swing.JFrame {
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addComponent(desktopPane)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(desktopPane, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
 
-        setSize(new java.awt.Dimension(997, 678));
+        setSize(new java.awt.Dimension(872, 678));
         setLocationRelativeTo(null);
     }// </editor-fold>//GEN-END:initComponents
 
@@ -727,6 +749,96 @@ public class TelaTarefa extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_btnEstudoFocusGained
 
+    private void mnMonitoramentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mnMonitoramentoActionPerformed
+        // TODO add your handling code here:
+        TelaIndTarefaAcomp tlMonitoramento = null;
+
+        for (javax.swing.JInternalFrame frame : desktopPane.getAllFrames()) {
+            if (frame instanceof TelaIndTarefaAcomp) {
+                tlMonitoramento = (TelaIndTarefaAcomp) frame;
+                break;
+            }
+        }
+
+        if (tlMonitoramento == null) {
+            tlMonitoramento = new TelaIndTarefaAcomp(this); 
+            desktopPane.add(tlMonitoramento);
+
+            // Centraliza a janela interna no desktopPane
+            int x = (desktopPane.getWidth() - tlMonitoramento.getWidth()) / 2;
+            int y = (desktopPane.getHeight() - tlMonitoramento.getHeight()) / 2;
+            tlMonitoramento.setLocation(x, y);
+        }
+
+        // Exibe e traz a tela para a frente
+        tlMonitoramento.setVisible(true);
+        try {
+            tlMonitoramento.setSelected(true);
+        } catch (java.beans.PropertyVetoException e) {
+            e.printStackTrace();
+        }  
+    }//GEN-LAST:event_mnMonitoramentoActionPerformed
+
+    private void mnProgramadasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mnProgramadasActionPerformed
+        // TODO add your handling code here:
+        TelaIndTarefaProg tlProgamada = null;
+
+        for (javax.swing.JInternalFrame frame : desktopPane.getAllFrames()) {
+            if (frame instanceof TelaIndTarefaProg) {
+                tlProgamada = (TelaIndTarefaProg) frame;
+                break;
+            }
+        }
+
+        if (tlProgamada == null) {
+            tlProgamada = new TelaIndTarefaProg(this); 
+            desktopPane.add(tlProgamada);
+
+            // Centraliza a janela interna no desktopPane
+            int x = (desktopPane.getWidth() - tlProgamada.getWidth()) / 2;
+            int y = (desktopPane.getHeight() - tlProgamada.getHeight()) / 2;
+            tlProgamada.setLocation(x, y);
+        }
+
+        // Exibe e traz a tela para a frente
+        tlProgamada.setVisible(true);
+        try {
+            tlProgamada.setSelected(true);
+        } catch (java.beans.PropertyVetoException e) {
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_mnProgramadasActionPerformed
+
+    private void mnValorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mnValorActionPerformed
+        // TODO add your handling code here:
+        TelaIndTarefaValor tlValor = null;
+
+        for (javax.swing.JInternalFrame frame : desktopPane.getAllFrames()) {
+            if (frame instanceof TelaIndTarefaValor) {
+                tlValor = (TelaIndTarefaValor) frame;
+                break;
+            }
+        }
+
+        if (tlValor == null) {
+            tlValor = new TelaIndTarefaValor(this); 
+            desktopPane.add(tlValor);
+
+            // Centraliza a janela interna no desktopPane
+            int x = (desktopPane.getWidth() - tlValor.getWidth()) / 2;
+            int y = (desktopPane.getHeight() - tlValor.getHeight()) / 2;
+            tlValor.setLocation(x, y);
+        }
+
+        // Exibe e traz a tela para a frente
+        tlValor.setVisible(true);
+        try {
+            tlValor.setSelected(true);
+        } catch (java.beans.PropertyVetoException e) {
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_mnValorActionPerformed
+
     public static void main(String args[]) {
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
@@ -767,16 +879,18 @@ public class TelaTarefa extends javax.swing.JFrame {
     private javax.swing.JButton btnTrabalho;
     private javax.swing.JButton btnViagem;
     private javax.swing.JDesktopPane desktopPane;
-    private javax.swing.JPanel jPanel1;
     private javax.swing.JLabel lblFrase;
     private javax.swing.JLabel lblMensagem;
     private javax.swing.JLabel lblSelecionarTopico;
     private javax.swing.JMenu mnIndicadorTempo;
     private javax.swing.JMenuItem mnIndicadorVG;
     private javax.swing.JMenuBar mnItens;
+    private javax.swing.JMenuItem mnMonitoramento;
+    private javax.swing.JMenuItem mnProgramadas;
     private javax.swing.JMenuItem mnSair;
     private javax.swing.JMenuItem mnTutorial;
     private javax.swing.JMenuItem mnUsuario;
+    private javax.swing.JMenuItem mnValor;
     private javax.swing.JLabel nomeUsuario;
     private javax.swing.JPanel pnlListaTarefas;
     private javax.swing.JScrollPane scrollPainelCards;
