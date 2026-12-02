@@ -487,7 +487,7 @@ public class CardTarefa extends javax.swing.JPanel {
         lblCronometro.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
 
         btnIniciar.setText(" Iniciar");
-        btnIniciar.setBackground(new java.awt.Color(0, 153, 255));
+        btnIniciar.setBackground(new java.awt.Color(0, 51, 255));
         btnIniciar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnIniciar.setForeground(new java.awt.Color(255, 255, 255));
         btnIniciar.addActionListener(new java.awt.event.ActionListener() {
@@ -503,7 +503,7 @@ public class CardTarefa extends javax.swing.JPanel {
         });
 
         btnAlterar.setText("Alterar");
-        btnAlterar.setBackground(new java.awt.Color(255, 153, 51));
+        btnAlterar.setBackground(new java.awt.Color(255, 102, 0));
         btnAlterar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnAlterar.setForeground(new java.awt.Color(255, 255, 255));
         btnAlterar.addActionListener(new java.awt.event.ActionListener() {
@@ -513,7 +513,7 @@ public class CardTarefa extends javax.swing.JPanel {
         });
 
         btnExcluir.setText("Excluir");
-        btnExcluir.setBackground(new java.awt.Color(255, 102, 102));
+        btnExcluir.setBackground(new java.awt.Color(255, 0, 0));
         btnExcluir.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnExcluir.setForeground(new java.awt.Color(255, 255, 255));
         btnExcluir.addActionListener(new java.awt.event.ActionListener() {
@@ -529,7 +529,7 @@ public class CardTarefa extends javax.swing.JPanel {
         lblValor.setText("Valor Tarefa");
 
         btnFinalizar.setText("Finalizar");
-        btnFinalizar.setBackground(new java.awt.Color(0, 153, 102));
+        btnFinalizar.setBackground(new java.awt.Color(0, 255, 0));
         btnFinalizar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnFinalizar.setForeground(new java.awt.Color(255, 255, 255));
         btnFinalizar.addActionListener(new java.awt.event.ActionListener() {
@@ -552,13 +552,9 @@ public class CardTarefa extends javax.swing.JPanel {
                 .addComponent(chkConcluido)
                 .addGap(18, 18, 18)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(lblDescricao)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(lblNome)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(lblDescricao)
+                    .addComponent(lblNome))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblValor)
                     .addComponent(lblValorT))

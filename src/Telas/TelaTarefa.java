@@ -303,6 +303,8 @@ public class TelaTarefa extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Minhas Tarefas");
 
+        desktopPane.setBackground(new java.awt.Color(0, 102, 153));
+
         pnlListaTarefas.setLayout(new javax.swing.BoxLayout(pnlListaTarefas, javax.swing.BoxLayout.Y_AXIS));
         scrollPainelCards.setViewportView(pnlListaTarefas);
 
@@ -374,9 +376,9 @@ public class TelaTarefa extends javax.swing.JFrame {
             }
         });
 
+        lblSelecionarTopico.setText("Selecione um Tópico:");
         lblSelecionarTopico.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
         lblSelecionarTopico.setForeground(new java.awt.Color(255, 255, 255));
-        lblSelecionarTopico.setText("Selecione um Tópico:");
 
         btnNovaTarefa.setText("Criar Tarefa");
         btnNovaTarefa.addActionListener(new java.awt.event.ActionListener() {
@@ -385,17 +387,17 @@ public class TelaTarefa extends javax.swing.JFrame {
             }
         });
 
+        lblFrase.setText("Que tal criar uma tarefa?");
         lblFrase.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblFrase.setForeground(new java.awt.Color(255, 255, 255));
-        lblFrase.setText("Que tal criar uma tarefa?");
 
+        nomeUsuario.setText("Usuario");
         nomeUsuario.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         nomeUsuario.setForeground(new java.awt.Color(255, 255, 255));
-        nomeUsuario.setText("Usuario");
 
+        lblMensagem.setText("Tutorial Mensagem");
         lblMensagem.setFont(new java.awt.Font("Segoe UI", 2, 14)); // NOI18N
         lblMensagem.setForeground(new java.awt.Color(255, 255, 255));
-        lblMensagem.setText("Tutorial Mensagem");
 
         desktopPane.setLayer(scrollPainelCards, javax.swing.JLayeredPane.DEFAULT_LAYER);
         desktopPane.setLayer(btnEstudo, javax.swing.JLayeredPane.DEFAULT_LAYER);
@@ -488,9 +490,9 @@ public class TelaTarefa extends javax.swing.JFrame {
 
         btnNovaTarefa.getAccessibleContext().setAccessibleName("Clique aqui para Criar Tarefa");
 
-        MnConfiguracao.setForeground(new java.awt.Color(0, 51, 255));
         MnConfiguracao.setText("Configurações");
         MnConfiguracao.setFont(new java.awt.Font("Segoe UI", 0, 15)); // NOI18N
+        MnConfiguracao.setForeground(new java.awt.Color(0, 51, 255));
 
         mnUsuario.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_U, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         mnUsuario.setText("Conta");
