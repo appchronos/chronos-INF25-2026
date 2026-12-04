@@ -20,18 +20,19 @@
     <DimensionLayout dim="0">
       <Group type="103" groupAlignment="0" attributes="0">
           <Group type="102" alignment="1" attributes="0">
-              <EmptySpace pref="147" max="32767" attributes="0"/>
+              <EmptySpace pref="216" max="32767" attributes="0"/>
               <Group type="103" groupAlignment="0" attributes="0">
                   <Group type="102" alignment="1" attributes="0">
                       <Group type="103" groupAlignment="0" attributes="0">
                           <Component id="lblObservacao" min="-2" max="-2" attributes="0"/>
                           <Group type="102" attributes="0">
                               <Group type="103" groupAlignment="0" attributes="0">
-                                  <Component id="lblSelecionarTopico" alignment="1" min="-2" pref="128" max="-2" attributes="0"/>
                                   <Component id="lblValor1" alignment="1" min="-2" max="-2" attributes="0"/>
                                   <Component id="lblValor" alignment="1" min="-2" max="-2" attributes="0"/>
                                   <Component id="lblDescricaoTarefa" alignment="1" min="-2" max="-2" attributes="0"/>
                                   <Component id="lblAdicionarTarefa" alignment="1" min="-2" max="-2" attributes="0"/>
+                                  <Component id="lblSelecionarTopico" alignment="1" min="-2" pref="128" max="-2" attributes="0"/>
+                                  <Component id="lblCadPermissoes" alignment="1" min="-2" max="-2" attributes="0"/>
                               </Group>
                               <EmptySpace type="separate" max="-2" attributes="0"/>
                               <Group type="103" groupAlignment="0" attributes="0">
@@ -52,11 +53,6 @@
                       <EmptySpace min="-2" pref="367" max="-2" attributes="0"/>
                   </Group>
               </Group>
-          </Group>
-          <Group type="102" alignment="0" attributes="0">
-              <EmptySpace min="-2" pref="243" max="-2" attributes="0"/>
-              <Component id="lblCadPermissoes" min="-2" max="-2" attributes="0"/>
-              <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
           </Group>
       </Group>
     </DimensionLayout>
@@ -92,7 +88,7 @@
               </Group>
               <EmptySpace min="-2" pref="32" max="-2" attributes="0"/>
               <Component id="btnAdicionarTarefa" min="-2" max="-2" attributes="0"/>
-              <EmptySpace pref="35" max="32767" attributes="0"/>
+              <EmptySpace pref="75" max="32767" attributes="0"/>
               <Component id="btnFechar" min="-2" max="-2" attributes="0"/>
               <EmptySpace min="-2" pref="26" max="-2" attributes="0"/>
               <Component id="lblObservacao" min="-2" max="-2" attributes="0"/>
@@ -111,21 +107,21 @@
     </Component>
     <Component class="javax.swing.JLabel" name="lblAdicionarTarefa">
       <Properties>
+        <Property name="text" type="java.lang.String" value="(*)Adicionar Tarefa:"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="(*)Adicionar Tarefa:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JButton" name="btnAdicionarTarefa">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Adicionar Tarefa"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="ff" green="33" red="0" type="rgb"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Adicionar Tarefa"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnAdicionarTarefaActionPerformed"/>
@@ -135,49 +131,49 @@
     </Component>
     <Component class="javax.swing.JLabel" name="lblDescricaoTarefa">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Descri&#xe7;&#xe3;o da Tarefa:"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Descri&#xe7;&#xe3;o da Tarefa:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="lblCadPermissoes">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Nova Tarefa"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="18" style="1"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="ff" green="33" red="0" type="rgb"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Nova Tarefa"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="txtDescricao">
     </Component>
     <Component class="javax.swing.JLabel" name="lblValor">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Valor das Tarefa:"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Valor das Tarefa:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="lblSelecionarTopico">
       <Properties>
+        <Property name="text" type="java.lang.String" value="(*)Selecionar T&#xf3;pico:"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="(*)Selecionar T&#xf3;pico:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="txtValor">
     </Component>
     <Component class="javax.swing.JButton" name="btnFechar">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Cancelar"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Cancelar"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnFecharActionPerformed"/>
@@ -205,18 +201,18 @@
     </Component>
     <Component class="javax.swing.JLabel" name="lblMensagem">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Tutorial Mensagem"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Segoe UI" size="14" style="2"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Tutorial Mensagem"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="lblValor1">
       <Properties>
+        <Property name="text" type="java.lang.String" value="Data/Hora Limite de Finaliza&#xe7;&#xe3;o:"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Tahoma" size="12" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Data/Hora Limite de Finaliza&#xe7;&#xe3;o:"/>
       </Properties>
     </Component>
     <Component class="com.github.lgooddatepicker.components.DateTimePicker" name="programarTarefa">

@@ -467,7 +467,7 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
             }
         });
 
-        lblMensagem.setText("Dica: Pressione Ctrl + T para entender como as médias semanal e mensal são calculadas.\"");
+        lblMensagem.setText("Mensagem...");
 
         jLabel1.setText("ex: 8.0");
 
@@ -539,7 +539,7 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                                     .addComponent(txtMetaMin, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addGap(23, 23, 23)
                                     .addComponent(jLabel2))))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 43, Short.MAX_VALUE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 26, Short.MAX_VALUE)
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 435, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(34, 34, 34))
                     .addGroup(layout.createSequentialGroup()
@@ -547,7 +547,7 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                         .addComponent(btnVoltar, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
             .addGroup(layout.createSequentialGroup()
-                .addGap(48, 48, 48)
+                .addContainerGap()
                 .addComponent(lblMensagem)
                 .addGap(0, 0, Short.MAX_VALUE))
         );
@@ -590,9 +590,9 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                     .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 208, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(53, 53, 53)
                 .addComponent(btnVoltar)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 91, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 64, Short.MAX_VALUE)
                 .addComponent(lblMensagem)
-                .addGap(41, 41, 41))
+                .addContainerGap())
         );
 
         pack();
