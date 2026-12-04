@@ -8,6 +8,50 @@ import java.util.Map;
 import java.util.Set;
 
 public class GerenciadorLocal {
+    
+    private static java.io.File obterArquivoMonitoramento(int idUsuario) {
+        String pastaUsuario = System.getProperty("user.home");
+        return new java.io.File(pastaUsuario, ".chronos_monitoramento_u" + idUsuario + ".properties");
+    }
+
+    public static void salvarConfiguracaoMonitoramento(int idUsuario, int idTarefa, double alvo, double min, double max) {
+        java.util.Properties props = new java.util.Properties();
+        props.setProperty("id_tarefa", String.valueOf(idTarefa));
+        props.setProperty("alvo", String.valueOf(alvo));
+        props.setProperty("min", String.valueOf(min));
+        props.setProperty("max", String.valueOf(max));
+
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(obterArquivoMonitoramento(idUsuario))) {
+            props.store(out, "Configuracao de Monitoramento Diario - Chronos");
+        } catch (java.io.IOException e) {
+            System.err.println("Erro ao salvar monitoramento local: " + e.getMessage());
+        }
+    }
+
+    public static double[] carregarConfiguracaoMonitoramento(int idUsuario) {
+        java.io.File arquivo = obterArquivoMonitoramento(idUsuario);
+        if (!arquivo.exists()) {
+            return null;
+        }
+        java.util.Properties props = new java.util.Properties();
+        try (java.io.FileInputStream in = new java.io.FileInputStream(arquivo)) {
+            props.load(in);
+            double idTarefa = Double.parseDouble(props.getProperty("id_tarefa", "-1"));
+            double alvo = Double.parseDouble(props.getProperty("alvo", "0"));
+            double min = Double.parseDouble(props.getProperty("min", "0"));
+            double max = Double.parseDouble(props.getProperty("max", "0"));
+            return new double[]{idTarefa, alvo, min, max};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static void removerConfiguracaoMonitoramento(int idUsuario) {
+        java.io.File arquivo = obterArquivoMonitoramento(idUsuario);
+        if (arquivo.exists()) {
+            arquivo.delete();
+        }
+    }
 
     private static final Set<Integer> tarefasConcluidasLocalmente = Collections.synchronizedSet(new HashSet<>());
     private static final Map<Integer, Duration> duracoesPrevistas = Collections.synchronizedMap(new HashMap<>());
