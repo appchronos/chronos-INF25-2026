@@ -2,6 +2,7 @@
 package Telas;
 
 import AcessoDB.ModuloDbConecta;
+import Modelos.GeradorRelatorio;
 import Modelos.SessaoUsuario;
 import java.awt.Color;
 import java.sql.*;
@@ -9,7 +10,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.swing.ComboBoxModel;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -19,6 +19,24 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
     private final TelaTarefa telaPrincipal;
     private boolean carregandoInicial = false;
     
+    public void exibirTutorialTela() {
+        String textoTutorial = "<html>"
+                + "<body style='width: 390px; font-family: Segoe UI, sans-serif;'>"
+                + "<h2 style='color: #0033FF; margin-bottom: 5px;'>Guia - Monitoramento Diário</h2>"
+                + "<p>Acompanhe a regularidade das suas atividades diárias (como sono, estudo ou exercícios):</p>"
+                + "<hr>"
+                + "<ol>"
+                + "<li><b>Escolher Tarefa:</b> Selecione no menu superior qual tarefa deseja monitorar diariamente.</li>"
+                + "<li><b>Definir Meta (Alvo, Mín e Máx):</b> Informe em horas qual é o seu objetivo diário (ex: <b>8.0</b>), o mínimo aceitável (<b>7.0</b>) e o máximo (<b>9.0</b>).</li>"
+                + "<li><b>Salvar Configuração:</b> Clique em <b>Monitorar</b>. Sua escolha fica gravada mesmo que você feche o sistema e entre novamente.</li>"
+                + "<li><b>Médias Semanal e Mensal:</b> Os cards exibem sua média diária nos últimos 7 e 30 dias, ficando <b>verdes</b> dentro da faixa ou <b>vermelhos</b> fora dela.</li>"
+                + "</ol>"
+                + "</body>"
+                + "</html>";
+
+        JOptionPane.showMessageDialog(this, textoTutorial, "Tutorial - Monitoramento Diário", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private static class ItemTarefaCombo {
 
         int id;
@@ -36,7 +54,7 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
             return nome + " (" + topico + ")";
         }
     }
-    
+
     private Connection obterConexao() {
         if (telaPrincipal != null) {
             return telaPrincipal.getConexao();
@@ -44,11 +62,11 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         return ModuloDbConecta.connector();
     }
 
-
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public void carregarComboTarefas() {
         carregandoInicial = true;
         int idUsuario = SessaoUsuario.getInstance().getIdUsuario();
-        DefaultComboBoxModel<Object> model = new DefaultComboBoxModel<>();
+        DefaultComboBoxModel model = new DefaultComboBoxModel();
         String sql = "SELECT t.id_tarefa, t.nm_tarefa, tp.nm_topico "
                 + "FROM t_tarefa t INNER JOIN t_topico tp ON t.id_topico = tp.id_topico "
                 + "WHERE t.id_usuario = ? ORDER BY t.nm_tarefa ASC";
@@ -63,7 +81,8 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                     ));
                 }
             }
-        }catch (SQLException e) {
+            cbTarefaMonitorada.setModel(model);
+        } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Erro ao carregar tarefas: " + e.getMessage());
         } finally {
             carregandoInicial = false;
@@ -161,7 +180,6 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
 
         ItemTarefaCombo tarefa = (ItemTarefaCombo) selecionado;
 
-        // Se o usuário trocou o combo para a tarefa que estava salva, preenche automaticamente
         int idUsuario = SessaoUsuario.getInstance().getIdUsuario();
         double[] configSalva = Modelos.GerenciadorLocal.carregarConfiguracaoMonitoramento(idUsuario);
         if (configSalva != null && (int) Math.round(configSalva[0]) == tarefa.id
@@ -189,9 +207,9 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         }
 
         if (temMeta) {
-            lblValorMeta.setText(String.format("%.1fh (%.1fh - %.1fh)", alvo, min, max));
+            lblValorMeta.setText(String.format("%.1fh (%.1f-%.1f)", alvo, min, max));
         } else {
-            lblValorMeta.setText("Informe a meta acima");
+            lblValorMeta.setText("Sem meta");
         }
 
         String sqlDiario = "SELECT DATE(a.dt_registro_acao) AS dia, "
@@ -278,11 +296,25 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         int m = totalMin % 60;
         return String.format("%dh %02dm", h, m);
     }
+
+    private void gerarRelatorioAcomp() {
+        Map<String, String> resumo = new LinkedHashMap<>();
+        Object sel = cbTarefaMonitorada.getSelectedItem();
+        resumo.put("Tarefa Monitorada", sel != null ? sel.toString() : "Nenhuma");
+        resumo.put("Meta Diária Definida", lblValorMeta.getText());
+        resumo.put("Média Semanal (7d)", lblMediaSemanal.getText());
+        resumo.put("Média Mensal (30d)", lblMediaMensal.getText());
+        GeradorRelatorio.exportarRelatorio(this, "Monitoramento Diário de Tarefas", resumo, tblAcompanhamento);
+    }
     
     public TelaIndTarefaAcomp(TelaTarefa telaPrincipal) {
         initComponents();
         this.telaPrincipal = telaPrincipal;
-        lblMensagem.setText("Dica: Escolha a tarefa, defina a meta diária (Alvo, Mín e Máx) e clique em 'Salvar e Calcular'. Sua escolha fica salva!");
+        lblMensagem.setText("Dica: Escolha a tarefa, defina a meta diária (Alvo, Mín e Máx) e clique em 'Monitorar'.");
+
+        // Conecta o botão Monitorar (btnSalvarMeta)
+        btnSalvarMeta.addActionListener(evt -> salvarECalcularMonitoramento());
+
         carregarComboTarefas();
         restaurarMonitoramentoSalvo();
         atualizarIndicadorAcomp();
@@ -320,6 +352,7 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         jLabel3 = new javax.swing.JLabel();
         jScrollPane1 = new javax.swing.JScrollPane();
         tblAcompanhamento = new javax.swing.JTable();
+        btnRelatorio = new javax.swing.JButton();
 
         setResizable(true);
         setTitle("Indicador - Monitoramento Diário");
@@ -488,6 +521,15 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         ));
         jScrollPane1.setViewportView(tblAcompanhamento);
 
+        btnRelatorio.setBackground(new java.awt.Color(255, 102, 0));
+        btnRelatorio.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnRelatorio.setText("Gerar Relatório");
+        btnRelatorio.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRelatorioActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -543,7 +585,9 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 435, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(34, 34, 34))
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(310, 310, 310)
+                        .addGap(135, 135, 135)
+                        .addComponent(btnRelatorio, javax.swing.GroupLayout.PREFERRED_SIZE, 144, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(31, 31, 31)
                         .addComponent(btnVoltar, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
             .addGroup(layout.createSequentialGroup()
@@ -588,9 +632,11 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                             .addComponent(btnSalvarMeta)
                             .addComponent(btnExcluirMeta)))
                     .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 208, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(53, 53, 53)
-                .addComponent(btnVoltar)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 64, Short.MAX_VALUE)
+                .addGap(52, 52, 52)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnVoltar)
+                    .addComponent(btnRelatorio))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 89, Short.MAX_VALUE)
                 .addComponent(lblMensagem)
                 .addContainerGap())
         );
@@ -600,10 +646,14 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
 
     private void cbTarefaMonitoradaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cbTarefaMonitoradaActionPerformed
         // TODO add your handling code here:
+        if (!carregandoInicial) {
+            atualizarIndicadorAcomp();
+        }
     }//GEN-LAST:event_cbTarefaMonitoradaActionPerformed
 
     private void btnExcluirMetaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExcluirMetaActionPerformed
         // TODO add your handling code here:
+        limparMonitoramentoSalvo();
     }//GEN-LAST:event_btnExcluirMetaActionPerformed
 
     private void btnVoltarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVoltarActionPerformed
@@ -611,9 +661,15 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         dispose();
     }//GEN-LAST:event_btnVoltarActionPerformed
 
+    private void btnRelatorioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRelatorioActionPerformed
+        // TODO add your handling code here:
+        gerarRelatorioAcomp();
+    }//GEN-LAST:event_btnRelatorioActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnExcluirMeta;
+    private javax.swing.JButton btnRelatorio;
     private javax.swing.JButton btnSalvarMeta;
     private javax.swing.JButton btnVoltar;
     private javax.swing.JComboBox<String> cbTarefaMonitorada;

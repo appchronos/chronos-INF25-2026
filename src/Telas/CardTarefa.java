@@ -96,15 +96,18 @@ public class CardTarefa extends javax.swing.JPanel {
     }
 
     private void atualizarStatusPrazo() {
-        // Aplica verde ou vermelho no nome e no cronômetro SOMENTE se o usuário utilizou o recurso Programar tarefa
+        // Garante que o nome da tarefa NUNCA mude de cor
+        lblNome.setForeground(corPadraoNome);
+
+        // Aplica verde ou vermelho APENAS no cronômetro (tempo) se houver prazo programado
         if (this.dtPrevisao == null) {
-            resetarCorStatus();
+            lblCronometro.setForeground(corPadraoCronometro);
             return;
         }
 
-        // Se acabou de ser iniciada/resetada (00:00:00) e ainda não concluída, mantém a cor resetada
+        // Se acabou de ser iniciada/resetada (00:00:00) e ainda não concluída, mantém a cor padrão
         if (!chkConcluido.isSelected() && cronometro.isRunning() && horas == 0 && minutos == 0 && segundos == 0) {
-            resetarCorStatus();
+            lblCronometro.setForeground(corPadraoCronometro);
             return;
         }
 
@@ -120,13 +123,9 @@ public class CardTarefa extends javax.swing.JPanel {
         boolean foraDoPrazo = momentoComparacao.isAfter(limiteReferencia);
 
         if (foraDoPrazo) {
-            Color corVermelha = new Color(204, 0, 0); // Vermelho (fora do prazo)
-            lblNome.setForeground(corVermelha);
-            lblCronometro.setForeground(corVermelha);
+            lblCronometro.setForeground(new Color(204, 0, 0)); // Vermelho (fora do prazo)
         } else {
-            Color corVerde = new Color(0, 153, 0); // Verde (dentro do prazo)
-            lblNome.setForeground(corVerde);
-            lblCronometro.setForeground(corVerde);
+            lblCronometro.setForeground(new Color(0, 153, 0)); // Verde (dentro ou igual ao prazo)
         }
     }
 
@@ -528,10 +527,10 @@ public class CardTarefa extends javax.swing.JPanel {
 
         lblValor.setText("Valor Tarefa");
 
-        btnFinalizar.setText("Finalizar");
-        btnFinalizar.setBackground(new java.awt.Color(0, 255, 0));
+        btnFinalizar.setBackground(new java.awt.Color(0, 153, 0));
         btnFinalizar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnFinalizar.setForeground(new java.awt.Color(255, 255, 255));
+        btnFinalizar.setText("Finalizar");
         btnFinalizar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnFinalizarActionPerformed(evt);

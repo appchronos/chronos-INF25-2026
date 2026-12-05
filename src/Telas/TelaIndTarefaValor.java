@@ -2,10 +2,13 @@
 package Telas;
 
 import AcessoDB.ModuloDbConecta;
+import Modelos.GeradorRelatorio;
 import Modelos.SessaoUsuario;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
@@ -13,6 +16,24 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
     
     private final TelaTarefa telaPrincipal;
     
+    public void exibirTutorialTela() {
+        String textoTutorial = "<html>"
+                + "<body style='width: 390px; font-family: Segoe UI, sans-serif;'>"
+                + "<h2 style='color: #FF6600; margin-bottom: 5px;'>Guia - Valor e Ganho por Hora</h2>"
+                + "<p>Descubra quanto vale cada hora investida nas suas atividades:</p>"
+                + "<hr>"
+                + "<ol>"
+                + "<li><b>Tarefas Consideradas:</b> Entram no cálculo todas as tarefas em que você preencheu um <b>Valor</b> maior que zero (ex: R$ 100,00).</li>"
+                + "<li><b>Cálculo da Hora Técnica:</b> Se uma tarefa vale R$ 100,00 e você a concluiu em 5 horas, seu ganho será exatamente <b>R$ 20,00/h</b>.</li>"
+                + "<li><b>Escopo de Análise:</b> Alterne entre <b>Todas as Tarefas com Valor</b> ou apenas o tópico <b>Trabalho</b>.</li>"
+                + "<li><b>Ranking Visual:</b> O gráfico inferior destaca as 5 tarefas com maior retorno financeiro por hora (R$/h).</li>"
+                + "</ol>"
+                + "</body>"
+                + "</html>";
+
+        JOptionPane.showMessageDialog(this, textoTutorial, "Tutorial - Valor por Hora", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private Connection obterConexao() {
         if (telaPrincipal != null) {
             return telaPrincipal.getConexao();
@@ -24,7 +45,7 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
         int idUsuario = SessaoUsuario.getInstance().getIdUsuario();
         String escopo = cbEscopoValor.getSelectedItem() != null
                 ? cbEscopoValor.getSelectedItem().toString()
-                : "Apenas Tópico Trabalho";
+                : "Todas as Tarefas com Valor";
 
         boolean apenasTrabalho = "Apenas Tópico Trabalho".equals(escopo);
 
@@ -32,7 +53,6 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
         modelo.setRowCount(0);
         pnlGraficoValor.removeAll();
 
-        // id_topico = 5 corresponde a 'Trabalho' conforme t_topico
         String sql = "SELECT t.id_tarefa, tp.nm_topico, t.nm_tarefa, t.vl_tarefa, "
                 + "COUNT(a.id_acao) AS ciclos, "
                 + "COALESCE(SUM(TIMESTAMPDIFF(SECOND, ("
@@ -77,7 +97,7 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
                         String.format("R$ %.2f", valor),
                         ciclos,
                         tempoFmt,
-                        horasTarefa > 0 ? String.format("R$ %.2f/h", ganhoHora) : "Sem tempo"
+                        horasTarefa > 0 ? String.format("R$ %.2f/h", ganhoHora) : "Aguardando conclusão"
                     });
 
                     if (horasTarefa > 0) {
@@ -97,7 +117,6 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
         lblTempoTotalValor.setText(String.format("%dh %02dm", minGeral / 60, minGeral % 60));
         lblMediaGanhoHora.setText(String.format("R$ %.2f / h", ganhoMedioHora));
 
-        // Ordena Top 5 por R$/h para exibir no painel gráfico
         rankingGanhoHora.sort((o1, o2) -> Double.compare((double) o2[2], (double) o1[2]));
         double maxGanho = rankingGanhoHora.isEmpty() ? 0 : (double) rankingGanhoHora.get(0)[2];
 
@@ -116,10 +135,19 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
         pnlGraficoValor.repaint();
     }
 
+    private void gerarRelatorioValor() {
+        Map<String, String> resumo = new LinkedHashMap<>();
+        resumo.put("Escopo", cbEscopoValor.getSelectedItem() != null ? cbEscopoValor.getSelectedItem().toString() : "Todas");
+        resumo.put("Valor Total Registrado", lblValorTotalGeral.getText());
+        resumo.put("Tempo Total Investido", lblTempoTotalValor.getText());
+        resumo.put("Ganho Médio por Hora", lblMediaGanhoHora.getText());
+        GeradorRelatorio.exportarRelatorio(this, "Rentabilidade e Ganho por Hora", resumo, tblValorTarefas);
+    }
+
     public TelaIndTarefaValor(TelaTarefa telaPrincipal) {
         initComponents();
         this.telaPrincipal = telaPrincipal;
-        lblMensagem.setText("Dica: Cálculos baseados nas tarefas com valor cadastrado (vl_tarefa > 0) e tempos registrados.");
+        lblMensagem.setText("Dica: Ex: Tarefa de R$ 100,00 concluída em 5h resulta em R$ 20,00/h.");
         atualizarIndicadorValor();
     }
 
@@ -144,6 +172,7 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
         pnlGraficoValor = new javax.swing.JPanel();
         btnVoltar = new javax.swing.JButton();
         lblMensagem = new javax.swing.JLabel();
+        btnRelatorio = new javax.swing.JButton();
 
         setResizable(true);
 
@@ -288,6 +317,15 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
 
         lblMensagem.setText("Mensagem...");
 
+        btnRelatorio.setBackground(new java.awt.Color(255, 102, 0));
+        btnRelatorio.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnRelatorio.setText("Gerar Relatório");
+        btnRelatorio.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRelatorioActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -297,56 +335,57 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
                 .addComponent(lblTituloValor)
                 .addGap(229, 229, 229))
             .addGroup(layout.createSequentialGroup()
-                .addGap(19, 19, 19)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 828, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(lblST)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(cbEscopoValor, javax.swing.GroupLayout.PREFERRED_SIZE, 186, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(pnlValorTotal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(pnlHorasValor, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(pnlGanhoHora, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addGap(0, 50, Short.MAX_VALUE))
-            .addGroup(layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
                         .addGap(100, 100, 100)
                         .addComponent(pnlGraficoValor, javax.swing.GroupLayout.PREFERRED_SIZE, 676, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(33, 33, 33)
-                        .addComponent(lblMensagem)
-                        .addGap(248, 248, 248)
+                        .addGap(205, 205, 205)
+                        .addComponent(btnRelatorio)
+                        .addGap(28, 28, 28)
                         .addComponent(btnVoltar, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(19, 19, 19)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblMensagem)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 828, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGroup(layout.createSequentialGroup()
+                            .addComponent(lblST)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                            .addComponent(cbEscopoValor, javax.swing.GroupLayout.PREFERRED_SIZE, 186, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(18, 18, 18)
+                            .addComponent(pnlValorTotal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                            .addComponent(pnlHorasValor, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                            .addComponent(pnlGanhoHora, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addGap(0, 50, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(lblMensagem))
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(lblTituloValor)
-                        .addGap(18, 18, 18)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                                .addComponent(lblST)
-                                .addComponent(cbEscopoValor, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(pnlValorTotal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(pnlHorasValor, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(pnlGanhoHora, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(18, 18, 18)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 143, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(pnlGraficoValor, javax.swing.GroupLayout.PREFERRED_SIZE, 222, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 15, Short.MAX_VALUE)
-                        .addComponent(btnVoltar)))
-                .addGap(49, 49, 49))
+                .addComponent(lblTituloValor)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblST)
+                        .addComponent(cbEscopoValor, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(pnlValorTotal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(pnlHorasValor, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(pnlGanhoHora, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 143, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(pnlGraficoValor, javax.swing.GroupLayout.PREFERRED_SIZE, 222, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 55, Short.MAX_VALUE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnVoltar)
+                    .addComponent(btnRelatorio))
+                .addGap(26, 26, 26)
+                .addComponent(lblMensagem)
+                .addContainerGap())
         );
 
         pack();
@@ -354,6 +393,7 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
 
     private void cbEscopoValorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cbEscopoValorActionPerformed
         // TODO add your handling code here:
+        atualizarIndicadorValor();
     }//GEN-LAST:event_cbEscopoValorActionPerformed
 
     private void btnVoltarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVoltarActionPerformed
@@ -361,8 +401,14 @@ public class TelaIndTarefaValor extends javax.swing.JInternalFrame {
         dispose();
     }//GEN-LAST:event_btnVoltarActionPerformed
 
+    private void btnRelatorioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRelatorioActionPerformed
+        // TODO add your handling code here:
+        gerarRelatorioValor();
+    }//GEN-LAST:event_btnRelatorioActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnRelatorio;
     private javax.swing.JButton btnVoltar;
     private javax.swing.JComboBox<String> cbEscopoValor;
     private javax.swing.JScrollPane jScrollPane1;

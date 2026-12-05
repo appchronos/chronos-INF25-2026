@@ -14,7 +14,35 @@ import javax.swing.JFrame;
         Connection conexao = null;
         PreparedStatement pst = null;
         ResultSet rs = null;
-    
+        
+        public static void configurarIdiomaPortugues() {
+            java.util.Locale.setDefault(new java.util.Locale("pt", "BR"));
+
+            // Botões do JOptionPane
+            javax.swing.UIManager.put("OptionPane.yesButtonText", "Sim");
+            javax.swing.UIManager.put("OptionPane.noButtonText", "Não");
+            javax.swing.UIManager.put("OptionPane.cancelButtonText", "Cancelar");
+            javax.swing.UIManager.put("OptionPane.okButtonText", "OK");
+            javax.swing.UIManager.put("OptionPane.titleText", "Aviso");
+
+            // Textos do JFileChooser (Gerar Relatório)
+            javax.swing.UIManager.put("FileChooser.openDialogTitleText", "Abrir");
+            javax.swing.UIManager.put("FileChooser.saveDialogTitleText", "Salvar");
+            javax.swing.UIManager.put("FileChooser.saveButtonText", "Salvar");
+            javax.swing.UIManager.put("FileChooser.openButtonText", "Abrir");
+            javax.swing.UIManager.put("FileChooser.cancelButtonText", "Cancelar");
+            javax.swing.UIManager.put("FileChooser.lookInLabelText", "Examinar:");
+            javax.swing.UIManager.put("FileChooser.saveInLabelText", "Salvar em:");
+            javax.swing.UIManager.put("FileChooser.fileNameLabelText", "Nome do arquivo:");
+            javax.swing.UIManager.put("FileChooser.filesOfTypeLabelText", "Arquivos do tipo:");
+            javax.swing.UIManager.put("FileChooser.upFolderToolTipText", "Um nível acima");
+            javax.swing.UIManager.put("FileChooser.homeFolderToolTipText", "Área de Trabalho / Início");
+            javax.swing.UIManager.put("FileChooser.newFolderToolTipText", "Criar nova pasta");
+            javax.swing.UIManager.put("FileChooser.listViewButtonToolTipText", "Lista");
+            javax.swing.UIManager.put("FileChooser.detailsViewButtonToolTipText", "Detalhes");
+            javax.swing.UIManager.put("FileChooser.acceptAllFileFilterText", "Todos os arquivos");
+        }
+        
         public void logar() {
             String sql = "SELECT id_usuario, nm_usuario, ds_email, id_permissao FROM t_usuario WHERE ds_email = ? AND ds_senha = ?";
 
@@ -289,37 +317,26 @@ import javax.swing.JFrame;
      * @param args the command line arguments
      */
     public static void main(String args[]) {
-        javax.swing.UIManager.put("nimbusFocus", new java.awt.Color(255, 102, 0));
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(TelaLogin.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(TelaLogin.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(TelaLogin.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(TelaLogin.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
+            configurarIdiomaPortugues();
+            javax.swing.UIManager.put("nimbusFocus", new java.awt.Color(255, 102, 0));
 
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new TelaLogin().setVisible(true);
+            /* Set the Nimbus look and feel */
+            //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+            try {
+                for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                    if ("Nimbus".equals(info.getName())) {
+                        javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                        break;
+                    }
+                }
+            } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | javax.swing.UnsupportedLookAndFeelException ex) {
+                java.util.logging.Logger.getLogger(TelaLogin.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
             }
-        });
-    }
+            //</editor-fold>
+
+            /* Create and display the form */
+            java.awt.EventQueue.invokeLater(() -> new TelaLogin().setVisible(true));
+        }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCadastro;

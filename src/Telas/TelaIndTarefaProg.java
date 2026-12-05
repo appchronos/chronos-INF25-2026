@@ -8,10 +8,38 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import Modelos.GeradorRelatorio;
 
 public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
 
     private final TelaTarefa telaPrincipal;
+    
+    private void gerarRelatorioProg() {
+        java.util.Map<String, String> resumo = new java.util.LinkedHashMap<>();
+        resumo.put("Total Programadas", lblQtdTotalProg.getText());
+        resumo.put("Concluídas no Prazo", lblQtdNoPrazo.getText());
+        resumo.put("Fora do Prazo", lblQtdForaPrazo.getText());
+        resumo.put("Taxa de Atendimento", lblTaxaCumprimento.getText());
+        Modelos.GeradorRelatorio.exportarRelatorio(this, "Prazos e Tarefas Programadas", resumo, tblProgramadas);
+    }
+    
+    public void exibirTutorialTela() {
+        String textoTutorial = "<html>"
+                + "<body style='width: 390px; font-family: Segoe UI, sans-serif;'>"
+                + "<h2 style='color: #009966; margin-bottom: 5px;'>Guia - Tarefas Programadas</h2>"
+                + "<p>Este indicador avalia o cumprimento dos prazos definidos por você ao criar tarefas:</p>"
+                + "<hr>"
+                + "<ol>"
+                + "<li><b>Critério de Entrada:</b> Apenas tarefas cadastradas com <b>Data/Hora Limite de Finalização</b> aparecem nesta tela.</li>"
+                + "<li><b>Atendimento ao Indicador:</b> Se você finalizar a tarefa antes ou até o prazo limite, ela conta como <b>Atende (No Prazo)</b>.</li>"
+                + "<li><b>Fora do Prazo:</b> Tarefas concluídas após o horário limite — ou com prazo já expirado sem conclusão — contam como <b>Não Atende</b>.</li>"
+                + "<li><b>Filtro e Barra de Taxa:</b> Use o filtro no topo para isolar atrasos e acompanhe seu percentual geral na barra inferior.</li>"
+                + "</ol>"
+                + "</body>"
+                + "</html>";
+
+        JOptionPane.showMessageDialog(this, textoTutorial, "Tutorial - Tarefas Programadas", JOptionPane.INFORMATION_MESSAGE);
+    }
     
     private Connection obterConexao() {
         if (telaPrincipal != null) {
@@ -154,6 +182,7 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
         pbTaxaPrazo = new javax.swing.JProgressBar();
         btnVoltar = new javax.swing.JButton();
         lblMensagem = new javax.swing.JLabel();
+        btnRelatorio = new javax.swing.JButton();
 
         setResizable(true);
 
@@ -306,13 +335,13 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
 
         tblProgramadas.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null},
-                {null, null, null, null, null},
-                {null, null, null, null, null},
-                {null, null, null, null, null}
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
             },
             new String [] {
-                "Tópico", "Tarefa", "Prazo Limite", "Tempo Gasto", "Status Indicador"
+                "Tópico", "Tarefa", "Prazo Limite", "Conclusão", "Tempo Gasto", "Status Indicador"
             }
         ));
         jScrollPane1.setViewportView(tblProgramadas);
@@ -329,6 +358,15 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
         });
 
         lblMensagem.setText("Mensagem...");
+
+        btnRelatorio.setBackground(new java.awt.Color(255, 102, 0));
+        btnRelatorio.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnRelatorio.setText("Gerar Relatório");
+        btnRelatorio.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRelatorioActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -360,11 +398,13 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
                                 .addComponent(pnlTaxaCumprimento, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                             .addComponent(pbTaxaPrazo, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 840, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(358, 358, 358)
-                        .addComponent(btnVoltar, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addContainerGap()
+                        .addComponent(lblMensagem))
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(37, 37, 37)
-                        .addComponent(lblMensagem)))
+                        .addGap(271, 271, 271)
+                        .addComponent(btnRelatorio, javax.swing.GroupLayout.PREFERRED_SIZE, 144, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(43, 43, 43)
+                        .addComponent(btnVoltar, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap(43, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
@@ -384,15 +424,17 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
                             .addComponent(pnlForaPrazo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(pnlNoPrazo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addComponent(pnlTotalProg, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 25, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 46, Short.MAX_VALUE)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(pbTaxaPrazo, javax.swing.GroupLayout.PREFERRED_SIZE, 19, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 30, Short.MAX_VALUE)
-                .addComponent(btnVoltar)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 48, Short.MAX_VALUE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnVoltar)
+                    .addComponent(btnRelatorio))
+                .addGap(58, 58, 58)
                 .addComponent(lblMensagem)
-                .addGap(52, 52, 52))
+                .addContainerGap())
         );
 
         pack();
@@ -400,6 +442,7 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
 
     private void cbFiltroStatusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cbFiltroStatusActionPerformed
         // TODO add your handling code here:
+        atualizarIndicadorProg();
     }//GEN-LAST:event_cbFiltroStatusActionPerformed
 
     private void btnVoltarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVoltarActionPerformed
@@ -407,8 +450,14 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
         dispose();
     }//GEN-LAST:event_btnVoltarActionPerformed
 
+    private void btnRelatorioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRelatorioActionPerformed
+        // TODO add your handling code here:
+        gerarRelatorioProg();
+    }//GEN-LAST:event_btnRelatorioActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnRelatorio;
     private javax.swing.JButton btnVoltar;
     private javax.swing.JComboBox<String> cbFiltroStatus;
     private javax.swing.JScrollPane jScrollPane1;

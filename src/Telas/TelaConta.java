@@ -258,7 +258,7 @@ public class TelaConta extends javax.swing.JInternalFrame {
                 .addComponent(btnExcluir)
                 .addGap(75, 75, 75)
                 .addComponent(bntVoltar)
-                .addContainerGap(154, Short.MAX_VALUE))
+                .addContainerGap(179, Short.MAX_VALUE))
         );
 
         pack();
