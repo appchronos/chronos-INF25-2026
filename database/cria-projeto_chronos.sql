@@ -2,7 +2,7 @@
 --
 -- Host: 127.0.0.1    Database: db_chronos
 -- ------------------------------------------------------
--- Server version	11.1.4-MariaDB
+-- Server version	5.5.5-10.4.32-MariaDB
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -25,12 +25,12 @@ DROP TABLE IF EXISTS `t_acao`;
 CREATE TABLE `t_acao` (
   `id_acao` int(11) NOT NULL AUTO_INCREMENT,
   `id_tarefa` int(11) NOT NULL,
-  `tp_acao` enum('Iniciada','Finalizada') CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT 'Permitir o cadastro dos usuarios dentro do sistema.',
+  `tp_acao` enum('Iniciada','Finalizada') CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL COMMENT 'Permitir o cadastro dos usuarios dentro do sistema.',
   `dt_registro_acao` datetime NOT NULL,
   PRIMARY KEY (`id_acao`),
   KEY `fk_T_ACAO_T_TAREFA1_idx` (`id_tarefa`),
   CONSTRAINT `fk_T_ACAO_T_TAREFA1` FOREIGN KEY (`id_tarefa`) REFERENCES `t_tarefa` (`id_tarefa`) ON DELETE NO ACTION ON UPDATE NO ACTION
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -39,7 +39,7 @@ CREATE TABLE `t_acao` (
 
 LOCK TABLES `t_acao` WRITE;
 /*!40000 ALTER TABLE `t_acao` DISABLE KEYS */;
-INSERT INTO `t_acao` VALUES (1,1,'Iniciada','2026-07-06 20:37:38'),(2,4,'Iniciada','2026-07-06 20:38:44'),(3,3,'Iniciada','2026-07-06 20:38:54'),(4,5,'Iniciada','2026-07-06 20:39:46'),(5,2,'Iniciada','2026-07-06 20:39:51'),(6,6,'Iniciada','2026-07-06 20:40:10'),(7,1,'Finalizada','2026-07-06 20:41:48'),(8,2,'Finalizada','2026-07-06 20:41:53'),(9,3,'Finalizada','2026-07-06 20:41:55'),(10,6,'Finalizada','2026-07-06 20:42:33'),(11,5,'Finalizada','2026-07-06 20:42:48'),(12,9,'Iniciada','2026-07-06 20:45:44'),(13,7,'Iniciada','2026-07-06 20:45:44'),(14,8,'Iniciada','2026-07-06 20:45:46'),(15,7,'Finalizada','2026-07-06 20:54:54'),(16,8,'Finalizada','2026-07-06 20:54:55'),(17,9,'Finalizada','2026-07-06 20:54:55'),(18,4,'Finalizada','2026-07-06 20:55:45'),(19,10,'Iniciada','2026-07-06 20:56:42'),(20,10,'Finalizada','2026-07-07 20:27:25');
+INSERT INTO `t_acao` VALUES (1,1,'Iniciada','2026-07-06 20:37:38'),(2,4,'Iniciada','2026-07-06 20:38:44'),(3,3,'Iniciada','2026-07-06 20:38:54'),(4,5,'Iniciada','2026-07-06 20:39:46'),(5,2,'Iniciada','2026-07-06 20:39:51'),(6,6,'Iniciada','2026-07-06 20:40:10'),(7,1,'Finalizada','2026-07-06 20:41:48'),(8,2,'Finalizada','2026-07-06 20:41:53'),(9,3,'Finalizada','2026-07-06 20:41:55'),(10,6,'Finalizada','2026-07-06 20:42:33'),(11,5,'Finalizada','2026-07-06 20:42:48'),(12,9,'Iniciada','2026-07-06 20:45:44'),(13,7,'Iniciada','2026-07-06 20:45:44'),(14,8,'Iniciada','2026-07-06 20:45:46'),(15,7,'Finalizada','2026-07-06 20:54:54'),(16,8,'Finalizada','2026-07-06 20:54:55'),(17,9,'Finalizada','2026-07-06 20:54:55'),(18,4,'Finalizada','2026-07-06 20:55:45'),(19,10,'Iniciada','2026-07-06 20:56:42'),(20,10,'Finalizada','2026-07-07 20:27:25'),(21,11,'Iniciada','2026-12-07 06:23:37'),(22,12,'Iniciada','2026-12-07 06:37:27'),(23,13,'Iniciada','2026-12-07 06:47:27'),(24,14,'Iniciada','2026-12-07 06:48:37'),(25,15,'Iniciada','2026-12-07 07:05:10'),(26,12,'Finalizada','2026-12-07 15:05:03'),(27,13,'Finalizada','2026-12-07 15:05:04'),(28,14,'Finalizada','2026-12-07 15:05:06'),(29,15,'Finalizada','2026-12-07 15:05:45'),(30,15,'Iniciada','2026-12-07 15:06:11'),(31,15,'Finalizada','2026-12-07 18:42:16'),(32,15,'Iniciada','2026-12-07 18:42:18');
 /*!40000 ALTER TABLE `t_acao` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -89,7 +89,7 @@ CREATE TABLE `t_tarefa` (
   CONSTRAINT `fk_T_TAREFA_T_TOPICO1` FOREIGN KEY (`id_topico`) REFERENCES `t_topico` (`id_topico`) ON DELETE NO ACTION ON UPDATE NO ACTION,
   CONSTRAINT `fk_T_TAREFA_T_USUARIO1` FOREIGN KEY (`id_usuario`) REFERENCES `t_usuario` (`id_usuario`) ON DELETE NO ACTION ON UPDATE NO ACTION,
   CONSTRAINT `ck_tarefa_valor` CHECK (`vl_tarefa` >= 0)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -98,7 +98,7 @@ CREATE TABLE `t_tarefa` (
 
 LOCK TABLES `t_tarefa` WRITE;
 /*!40000 ALTER TABLE `t_tarefa` DISABLE KEYS */;
-INSERT INTO `t_tarefa` VALUES (1,1,4,'tarefa 1','',0.00,'2026-07-06',NULL),(2,1,4,'tarefa 2','',0.00,'2026-07-06',NULL),(3,1,4,'tarefa 3','',0.00,'2026-07-06',NULL),(4,1,8,'pesquisa 1','',0.00,'2026-07-06',NULL),(5,1,8,'pesquisa 2','',0.00,'2026-07-06',NULL),(6,1,8,'pesquisa 3','',0.00,'2026-07-06',NULL),(7,1,5,'trabalho 1','',0.00,'2026-07-06',NULL),(8,1,5,'trabalho 2','',0.00,'2026-07-06',NULL),(9,1,5,'trabalho 3','',0.00,'2026-07-06',NULL),(10,1,3,'Projeto Indicador','08/07',0.00,'2026-07-06',NULL);
+INSERT INTO `t_tarefa` VALUES (1,1,4,'tarefa 1','',0.00,'2026-07-06',NULL),(2,1,4,'tarefa 2','',0.00,'2026-07-06',NULL),(3,1,4,'tarefa 3','',0.00,'2026-07-06',NULL),(4,1,8,'pesquisa 1','',0.00,'2026-07-06',NULL),(5,1,8,'pesquisa 2','',0.00,'2026-07-06',NULL),(6,1,8,'pesquisa 3','',0.00,'2026-07-06',NULL),(7,1,5,'trabalho 1','',0.00,'2026-07-06',NULL),(8,1,5,'trabalho 2','',0.00,'2026-07-06',NULL),(9,1,5,'trabalho 3','',0.00,'2026-07-06',NULL),(10,1,3,'TCS','08/07',0.00,'2026-07-06',NULL),(11,1,3,'TCC','10/12',0.00,'2026-12-07',NULL),(12,1,1,'Procedures','Banco de dados',0.00,'2026-12-07','2026-12-07 13:00:00'),(13,1,1,'Functions','Banco de dados',0.00,'2026-12-07','2026-12-07 16:00:00'),(14,1,1,'Views','Banco de dados',0.00,'2026-12-07','2026-12-07 11:30:00'),(15,1,4,'Dormir','',0.00,'2026-12-07','0000-00-00 00:00:00');
 /*!40000 ALTER TABLE `t_tarefa` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -223,9 +223,9 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
 /*!50001 SET @saved_cs_results         = @@character_set_results */;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb3 */;
-/*!50001 SET character_set_results     = utf8mb3 */;
-/*!50001 SET collation_connection      = utf8mb3_general_ci */;
+/*!50001 SET character_set_client      = utf8 */;
+/*!50001 SET character_set_results     = utf8 */;
+/*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_tempo_medio` AS select `v_tempo_tarefa`.`id_usuario` AS `id_usuario`,avg(`v_tempo_tarefa`.`Tempo_Total`) AS `Tempo_Medio` from `v_tempo_tarefa` group by `v_tempo_tarefa`.`id_usuario` */;
@@ -241,9 +241,9 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
 /*!50001 SET @saved_cs_results         = @@character_set_results */;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb3 */;
-/*!50001 SET character_set_results     = utf8mb3 */;
-/*!50001 SET collation_connection      = utf8mb3_general_ci */;
+/*!50001 SET character_set_client      = utf8 */;
+/*!50001 SET character_set_results     = utf8 */;
+/*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_tempo_tarefa` AS select `t`.`id_usuario` AS `id_usuario`,`t`.`nm_tarefa` AS `Tarefa`,coalesce(sum(timestampdiff(MINUTE,(select `a2`.`dt_registro_acao` from `t_acao` `a2` where `a2`.`id_tarefa` = `a`.`id_tarefa` and `a2`.`tp_acao` = 'Iniciada' and `a2`.`dt_registro_acao` < `a`.`dt_registro_acao` order by `a2`.`dt_registro_acao` desc limit 1),`a`.`dt_registro_acao`)),0) AS `Tempo_Total` from (`t_acao` `a` join `t_tarefa` `t` on(`a`.`id_tarefa` = `t`.`id_tarefa`)) where `a`.`tp_acao` = 'Finalizada' group by `t`.`id_usuario`,`t`.`id_tarefa`,`t`.`nm_tarefa` */;
@@ -259,9 +259,9 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
 /*!50001 SET @saved_cs_results         = @@character_set_results */;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb3 */;
-/*!50001 SET character_set_results     = utf8mb3 */;
-/*!50001 SET collation_connection      = utf8mb3_general_ci */;
+/*!50001 SET character_set_client      = utf8 */;
+/*!50001 SET character_set_results     = utf8 */;
+/*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_tempo_total` AS select `t`.`id_usuario` AS `id_usuario`,coalesce(sum(timestampdiff(MINUTE,(select `a2`.`dt_registro_acao` from `t_acao` `a2` where `a2`.`id_tarefa` = `a`.`id_tarefa` and `a2`.`tp_acao` = 'Iniciada' and `a2`.`dt_registro_acao` < `a`.`dt_registro_acao` order by `a2`.`dt_registro_acao` desc limit 1),`a`.`dt_registro_acao`)),0) AS `Tempo_Total` from (`t_acao` `a` join `t_tarefa` `t` on(`a`.`id_tarefa` = `t`.`id_tarefa`)) where `a`.`tp_acao` = 'Finalizada' group by `t`.`id_usuario` */;
@@ -277,9 +277,9 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
 /*!50001 SET @saved_cs_results         = @@character_set_results */;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb3 */;
-/*!50001 SET character_set_results     = utf8mb3 */;
-/*!50001 SET collation_connection      = utf8mb3_general_ci */;
+/*!50001 SET character_set_client      = utf8 */;
+/*!50001 SET character_set_results     = utf8 */;
+/*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_visao_historico` AS select `t`.`id_usuario` AS `id_usuario`,`tp`.`nm_topico` AS `F_Topico`,`t`.`nm_tarefa` AS `Tarefa`,count(`a`.`id_acao`) AS `Repetida`,coalesce(sum(timestampdiff(MINUTE,(select `a2`.`dt_registro_acao` from `t_acao` `a2` where `a2`.`id_tarefa` = `a`.`id_tarefa` and `a2`.`tp_acao` = 'Iniciada' and `a2`.`dt_registro_acao` < `a`.`dt_registro_acao` order by `a2`.`dt_registro_acao` desc limit 1),`a`.`dt_registro_acao`)),0) AS `Tempo_Total_Min`,coalesce(avg(timestampdiff(MINUTE,(select `a2`.`dt_registro_acao` from `t_acao` `a2` where `a2`.`id_tarefa` = `a`.`id_tarefa` and `a2`.`tp_acao` = 'Iniciada' and `a2`.`dt_registro_acao` < `a`.`dt_registro_acao` order by `a2`.`dt_registro_acao` desc limit 1),`a`.`dt_registro_acao`)),0) AS `Media_Min` from ((`t_acao` `a` join `t_tarefa` `t` on(`a`.`id_tarefa` = `t`.`id_tarefa`)) join `t_topico` `tp` on(`t`.`id_topico` = `tp`.`id_topico`)) where `a`.`tp_acao` = 'Finalizada' group by `t`.`id_usuario`,`t`.`id_tarefa`,`tp`.`nm_topico`,`t`.`nm_tarefa` */;
@@ -296,4 +296,4 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-07-15 20:35:01
+-- Dump completed on 2026-12-07 18:52:31
