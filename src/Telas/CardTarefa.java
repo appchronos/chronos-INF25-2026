@@ -25,6 +25,9 @@ public class CardTarefa extends javax.swing.JPanel {
     private final Color corPadraoNome;
     private final Color corPadraoCronometro;
 
+    public boolean isAtiva() {
+        return cronometro != null && cronometro.isRunning();
+    }
     public interface OnTarefaIniciadaListener {
 
         void onTarefaIniciada(CardTarefa card);
@@ -331,8 +334,10 @@ public class CardTarefa extends javax.swing.JPanel {
     private void AlterarTarefa() {
         String nomeAtual = lblNome.getText();
         String descAtual = lblDescricao.getText();
-
         String valorTexto = lblValor.getText().replace("R$", "").replace(".", "").replace(",", ".").trim();
+
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        String previsaoAtual = (this.dtPrevisao != null) ? this.dtPrevisao.format(fmt) : "";
 
         String novoNome = JOptionPane.showInputDialog(this, "Digite o novo nome da tarefa:", nomeAtual);
         if (novoNome == null || novoNome.trim().isEmpty()) {
@@ -359,20 +364,68 @@ public class CardTarefa extends javax.swing.JPanel {
             return;
         }
 
-        String sql = "UPDATE t_tarefa SET nm_tarefa = ?, ds_tarefa = ?, vl_tarefa = ? WHERE id_tarefa = ?";
+        String novaPrevisaoStr = JOptionPane.showInputDialog(
+                this,
+                "Programar conclusão (dd/MM/yyyy HH:mm) ou deixe vazio para sem prazo:",
+                previsaoAtual
+        );
+        if (novaPrevisaoStr == null) {
+            return;
+        }
+
+        Timestamp tsPrevisao = null;
+        Timestamp tsCriacao = (this.dtCriacao != null) ? Timestamp.valueOf(this.dtCriacao) : null;
+
+        if (!novaPrevisaoStr.trim().isEmpty()) {
+            try {
+                LocalDateTime novaPrevisao = LocalDateTime.parse(novaPrevisaoStr.trim(), fmt);
+                tsPrevisao = Timestamp.valueOf(novaPrevisao);
+
+                // Se a tarefa não tinha programação antes ou se o prazo mudou, define início de referência
+                if (tsCriacao == null || !novaPrevisao.equals(this.dtPrevisao)) {
+                    tsCriacao = Timestamp.valueOf(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
+                }
+            } catch (java.time.format.DateTimeParseException e) {
+                JOptionPane.showMessageDialog(this, "Data/hora inválida! Use o formato dd/MM/yyyy HH:mm (ex: 25/12/2026 18:30).");
+                return;
+            }
+        } else {
+            tsCriacao = null;
+        }
+
+        String sql = "UPDATE t_tarefa SET nm_tarefa = ?, ds_tarefa = ?, vl_tarefa = ?, dt_criacao = ?, dt_previsao = ? WHERE id_tarefa = ?";
 
         try (PreparedStatement pst = conexao.prepareStatement(sql)) {
             pst.setString(1, novoNome);
             pst.setString(2, novaDescricao);
             pst.setDouble(3, novoValor);
-            pst.setInt(4, this.idTarefa);
 
+            if (tsCriacao != null) {
+                pst.setTimestamp(4, tsCriacao);
+            } else {
+                pst.setNull(4, java.sql.Types.TIMESTAMP);
+            }
+
+            if (tsPrevisao != null) {
+                pst.setTimestamp(5, tsPrevisao);
+            } else {
+                pst.setNull(5, java.sql.Types.TIMESTAMP);
+            }
+
+            pst.setInt(6, this.idTarefa);
             pst.executeUpdate();
 
             this.valorTarefa = novoValor;
             lblNome.setText(novoNome);
             lblDescricao.setText(novaDescricao);
             lblValor.setText("R$ " + String.format("%.2f", novoValor));
+
+            // Atualiza a duração prevista em cache e reflete no card imediatamente
+            if (tsPrevisao != null && tsCriacao != null) {
+                long mins = Math.max(0, Duration.between(tsCriacao.toLocalDateTime(), tsPrevisao.toLocalDateTime()).toMinutes());
+                Modelos.GerenciadorLocal.salvarDuracaoPrevista(this.idTarefa, Duration.ofMinutes(mins));
+            }
+            setProgramacao(tsCriacao, tsPrevisao);
             atualizarValorTempo();
 
             JOptionPane.showMessageDialog(this, "Tarefa atualizada com sucesso!");
@@ -482,13 +535,13 @@ public class CardTarefa extends javax.swing.JPanel {
         lblPrevisao = new javax.swing.JLabel();
         lblValorT = new javax.swing.JLabel();
 
-        lblCronometro.setText("00:00:00");
         lblCronometro.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        lblCronometro.setText("00:00:00");
 
-        btnIniciar.setText(" Iniciar");
         btnIniciar.setBackground(new java.awt.Color(0, 51, 255));
         btnIniciar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnIniciar.setForeground(new java.awt.Color(255, 255, 255));
+        btnIniciar.setText(" Iniciar");
         btnIniciar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnIniciarActionPerformed(evt);
@@ -501,20 +554,20 @@ public class CardTarefa extends javax.swing.JPanel {
             }
         });
 
-        btnAlterar.setText("Alterar");
         btnAlterar.setBackground(new java.awt.Color(255, 102, 0));
         btnAlterar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnAlterar.setForeground(new java.awt.Color(255, 255, 255));
+        btnAlterar.setText("Alterar");
         btnAlterar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnAlterarActionPerformed(evt);
             }
         });
 
-        btnExcluir.setText("Excluir");
         btnExcluir.setBackground(new java.awt.Color(255, 0, 0));
         btnExcluir.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnExcluir.setForeground(new java.awt.Color(255, 255, 255));
+        btnExcluir.setText("Excluir");
         btnExcluir.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnExcluirActionPerformed(evt);
@@ -537,8 +590,8 @@ public class CardTarefa extends javax.swing.JPanel {
             }
         });
 
-        lblPrevisao.setText("00:00:00");
         lblPrevisao.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        lblPrevisao.setText("00:00:00");
 
         lblValorT.setText("Valor Tempo");
 

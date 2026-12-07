@@ -45,7 +45,7 @@ public class TelaTarefa extends javax.swing.JFrame {
         lblColValor.setFont(fonteCabecalho);
         lblColValor.setForeground(corTexto);
 
-        JLabel lblColTempoPrazo = new JLabel("Tempo Decorrido / Prazo Final");
+        JLabel lblColTempoPrazo = new JLabel("Tempo Decorrido / Tempo Prazo");
         lblColTempoPrazo.setFont(fonteCabecalho);
         lblColTempoPrazo.setForeground(corTexto);
 
@@ -187,6 +187,9 @@ public class TelaTarefa extends javax.swing.JFrame {
             pstLocal.setInt(2, idTopico);
             boolean encontrouTarefas = false;
 
+            java.util.List<CardTarefa> cardsAtivos = new java.util.ArrayList<>();
+            java.util.List<CardTarefa> cardsOutros = new java.util.ArrayList<>();
+
             ResultSet rsLocal = pstLocal.executeQuery();
             while (rsLocal.next()) {
                 encontrouTarefas = true;
@@ -227,6 +230,19 @@ public class TelaTarefa extends javax.swing.JFrame {
                     }
                 });
                 card.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
+
+                if (card.isAtiva()) {
+                    cardsAtivos.add(card);
+                } else {
+                    cardsOutros.add(card);
+                }
+            }
+
+            // Adiciona primeiro todas as tarefas ativas, depois as demais
+            for (CardTarefa card : cardsAtivos) {
+                pnlListaTarefas.add(card);
+            }
+            for (CardTarefa card : cardsOutros) {
                 pnlListaTarefas.add(card);
             }
 

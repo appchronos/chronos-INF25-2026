@@ -13,11 +13,26 @@ import java.util.Map;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
 
     private final TelaTarefa telaPrincipal;
     private boolean carregandoInicial = false;
+    
+    // Classe auxiliar para armazenar cada registro individualmente
+    private static class RegistroExecucao {
+        LocalDateTime dataHora;
+        long segundos;
+
+        RegistroExecucao(LocalDateTime dataHora, long segundos) {
+            this.dataHora = dataHora;
+            this.segundos = segundos;
+        }
+    }
     
     public void exibirTutorialTela() {
         String textoTutorial = "<html>"
@@ -36,7 +51,143 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
 
         JOptionPane.showMessageDialog(this, textoTutorial, "Tutorial - Monitoramento Diário", JOptionPane.INFORMATION_MESSAGE);
     }
+    
+    public void atualizarIndicadorAcomp() {
+        DefaultTableModel modelo = (DefaultTableModel) tblAcompanhamento.getModel();
+        modelo.setRowCount(0);
 
+        Object selecionado = cbTarefaMonitorada.getSelectedItem();
+        if (!(selecionado instanceof ItemTarefaCombo)) {
+            lblValorMeta.setText("Sem tarefa");
+            lblMediaSemanal.setText("0h 00m / reg");
+            lblMediaMensal.setText("0h 00m / reg");
+            return;
+        }
+
+        ItemTarefaCombo tarefa = (ItemTarefaCombo) selecionado;
+
+        int idUsuario = SessaoUsuario.getInstance().getIdUsuario();
+        double[] configSalva = Modelos.GerenciadorLocal.carregarConfiguracaoMonitoramento(idUsuario);
+        if (configSalva != null && (int) Math.round(configSalva[0]) == tarefa.id
+                && txtMetaAlvo.getText().trim().isEmpty()) {
+            txtMetaAlvo.setText(String.valueOf(configSalva[1]));
+            txtMetaMin.setText(String.valueOf(configSalva[2]));
+            txtMetaMax.setText(String.valueOf(configSalva[3]));
+        }
+
+        double alvo = 0, min = 0, max = 0;
+        boolean temMeta = false;
+        try {
+            if (!txtMetaAlvo.getText().trim().isEmpty()
+                    && !txtMetaMin.getText().trim().isEmpty()
+                    && !txtMetaMax.getText().trim().isEmpty()) {
+                alvo = Double.parseDouble(txtMetaAlvo.getText().trim().replace(",", "."));
+                min = Double.parseDouble(txtMetaMin.getText().trim().replace(",", "."));
+                max = Double.parseDouble(txtMetaMax.getText().trim().replace(",", "."));
+                if (alvo > 0 && min >= 0 && max >= min && alvo >= min && alvo <= max) {
+                    temMeta = true;
+                }
+            }
+        } catch (NumberFormatException ignored) {
+            temMeta = false;
+        }
+
+        if (temMeta) {
+            lblValorMeta.setText(String.format("%.1fh (%.1f-%.1f)", alvo, min, max));
+        } else {
+            lblValorMeta.setText("Sem meta");
+        }
+
+        // 1. Busca cada registro finalizado separadamente (sem GROUP BY para não somar)
+        String sqlRegistros = "SELECT a.dt_registro_acao AS dt_fim, "
+                + "COALESCE(TIMESTAMPDIFF(SECOND, ("
+                + "  SELECT a2.dt_registro_acao FROM t_acao a2 "
+                + "  WHERE a2.id_tarefa = a.id_tarefa AND a2.tp_acao = 'Iniciada' AND a2.dt_registro_acao < a.dt_registro_acao "
+                + "  ORDER BY a2.dt_registro_acao DESC LIMIT 1"
+                + "), a.dt_registro_acao), 0) AS seg_execucao "
+                + "FROM t_acao a "
+                + "WHERE a.id_tarefa = ? AND a.tp_acao = 'Finalizada' "
+                + "ORDER BY a.dt_registro_acao ASC"; // Ordem cronológica para contar os blocos de 7 e 30
+
+        List<RegistroExecucao> registros = new ArrayList<>();
+
+        try (PreparedStatement pst = obterConexao().prepareStatement(sqlRegistros)) {
+            pst.setInt(1, tarefa.id);
+            try (ResultSet rs = pst.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp("dt_fim");
+                    long segs = Math.max(0, rs.getLong("seg_execucao"));
+                    if (ts != null) {
+                        registros.add(new RegistroExecucao(ts.toLocalDateTime(), segs));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Erro ao consultar ações finalizadas: " + e.getMessage());
+        }
+
+        // 2. Cálculo das médias em blocos de 7 (semanal) e 30 (mensal)
+        double mediaHorasSemanal = calcularMediaPorBloco(registros, 7);
+        double mediaHorasMensal = calcularMediaPorBloco(registros, 30);
+
+        lblMediaSemanal.setText(formatarHorasMinutos(mediaHorasSemanal));
+        lblMediaMensal.setText(formatarHorasMinutos(mediaHorasMensal));
+
+        aplicarCorCardMeta(pnlCardMediaSemanal, mediaHorasSemanal, temMeta, min, max, new Color(255, 102, 0));
+        aplicarCorCardMeta(pnlCardMediaMensal, mediaHorasMensal, temMeta, min, max, new Color(0, 51, 255));
+
+        // 3. Preenche a tabela do mais recente para o mais antigo (registros separados)
+        List<RegistroExecucao> registrosExibicao = new ArrayList<>(registros);
+        Collections.reverse(registrosExibicao);
+
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        for (RegistroExecucao reg : registrosExibicao) {
+            double horasReg = reg.segundos / 3600.0;
+            String status = "Sem meta informada";
+            if (temMeta) {
+                if (horasReg < min) {
+                    status = "Não Atende (Abaixo do Mínimo)";
+                } else if (horasReg > max) {
+                    status = "Não Atende (Acima do Máximo)";
+                } else {
+                    status = "Atende (Dentro da Meta)";
+                }
+            }
+            modelo.addRow(new Object[]{
+                reg.dataHora.format(fmt),
+                formatarHorasMinutos(horasReg),
+                temMeta ? String.format("%.1fh", alvo) : "-",
+                temMeta ? String.format("%.1fh - %.1fh", min, max) : "-",
+                status
+            });
+        }
+    }
+
+    /**
+     * Soma o tempo total e divide pela quantidade de registros do ciclo atual.
+     * Ex (tamanhoBloco = 7):
+     * - 1 a 7 registros: soma todos e divide por 1..7.
+     * - 8 registros: inicia novo ciclo com o 8º registro (divide por 1).
+     * - 14 registros: soma do 8º ao 14º e divide por 7.
+     */
+    private double calcularMediaPorBloco(List<RegistroExecucao> registros, int tamanhoBloco) {
+        int totalRegistros = registros.size();
+        if (totalRegistros == 0) {
+            return 0.0;
+        }
+
+        int resto = totalRegistros % tamanhoBloco;
+        int qtdNoBlocoAtual = (resto == 0) ? tamanhoBloco : resto;
+        int indiceInicio = totalRegistros - qtdNoBlocoAtual;
+
+        long somaSegundos = 0;
+        for (int i = indiceInicio; i < totalRegistros; i++) {
+            somaSegundos += registros.get(i).segundos;
+        }
+
+        return (somaSegundos / 3600.0) / qtdNoBlocoAtual;
+    }
+    
     private static class ItemTarefaCombo {
 
         int id;
@@ -166,119 +317,6 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
         JOptionPane.showMessageDialog(this, "Configuração de monitoramento removida.");
     }
 
-    public void atualizarIndicadorAcomp() {
-        DefaultTableModel modelo = (DefaultTableModel) tblAcompanhamento.getModel();
-        modelo.setRowCount(0);
-
-        Object selecionado = cbTarefaMonitorada.getSelectedItem();
-        if (!(selecionado instanceof ItemTarefaCombo)) {
-            lblValorMeta.setText("Sem tarefa");
-            lblMediaSemanal.setText("0h 00m / dia");
-            lblMediaMensal.setText("0h 00m / dia");
-            return;
-        }
-
-        ItemTarefaCombo tarefa = (ItemTarefaCombo) selecionado;
-
-        int idUsuario = SessaoUsuario.getInstance().getIdUsuario();
-        double[] configSalva = Modelos.GerenciadorLocal.carregarConfiguracaoMonitoramento(idUsuario);
-        if (configSalva != null && (int) Math.round(configSalva[0]) == tarefa.id
-                && txtMetaAlvo.getText().trim().isEmpty()) {
-            txtMetaAlvo.setText(String.valueOf(configSalva[1]));
-            txtMetaMin.setText(String.valueOf(configSalva[2]));
-            txtMetaMax.setText(String.valueOf(configSalva[3]));
-        }
-
-        double alvo = 0, min = 0, max = 0;
-        boolean temMeta = false;
-        try {
-            if (!txtMetaAlvo.getText().trim().isEmpty()
-                    && !txtMetaMin.getText().trim().isEmpty()
-                    && !txtMetaMax.getText().trim().isEmpty()) {
-                alvo = Double.parseDouble(txtMetaAlvo.getText().trim().replace(",", "."));
-                min = Double.parseDouble(txtMetaMin.getText().trim().replace(",", "."));
-                max = Double.parseDouble(txtMetaMax.getText().trim().replace(",", "."));
-                if (alvo > 0 && min >= 0 && max >= min && alvo >= min && alvo <= max) {
-                    temMeta = true;
-                }
-            }
-        } catch (NumberFormatException ignored) {
-            temMeta = false;
-        }
-
-        if (temMeta) {
-            lblValorMeta.setText(String.format("%.1fh (%.1f-%.1f)", alvo, min, max));
-        } else {
-            lblValorMeta.setText("Sem meta");
-        }
-
-        String sqlDiario = "SELECT DATE(a.dt_registro_acao) AS dia, "
-                + "COALESCE(SUM(TIMESTAMPDIFF(SECOND, ("
-                + "  SELECT a2.dt_registro_acao FROM t_acao a2 "
-                + "  WHERE a2.id_tarefa = a.id_tarefa AND a2.tp_acao = 'Iniciada' AND a2.dt_registro_acao < a.dt_registro_acao "
-                + "  ORDER BY a2.dt_registro_acao DESC LIMIT 1"
-                + "), a.dt_registro_acao)), 0) AS seg_dia "
-                + "FROM t_acao a "
-                + "WHERE a.id_tarefa = ? AND a.tp_acao = 'Finalizada' AND a.dt_registro_acao >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) "
-                + "GROUP BY DATE(a.dt_registro_acao) ORDER BY dia DESC";
-
-        Map<LocalDate, Long> mapaSegundosPorDia = new LinkedHashMap<>();
-        long totalSegundos7Dias = 0;
-        long totalSegundos30Dias = 0;
-        LocalDate hoje = LocalDate.now();
-        LocalDate limite7Dias = hoje.minusDays(6);
-
-        try (PreparedStatement pst = obterConexao().prepareStatement(sqlDiario)) {
-            pst.setInt(1, tarefa.id);
-            try (ResultSet rs = pst.executeQuery()) {
-                while (rs.next()) {
-                    Date d = rs.getDate("dia");
-                    long segs = Math.max(0, rs.getLong("seg_dia"));
-                    if (d != null) {
-                        LocalDate dia = d.toLocalDate();
-                        mapaSegundosPorDia.put(dia, segs);
-                        totalSegundos30Dias += segs;
-                        if (!dia.isBefore(limite7Dias)) {
-                            totalSegundos7Dias += segs;
-                        }
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Erro ao consultar ações finalizadas: " + e.getMessage());
-        }
-
-        double mediaHoras7d = (totalSegundos7Dias / 3600.0) / 7.0;
-        double mediaHoras30d = (totalSegundos30Dias / 3600.0) / 30.0;
-
-        lblMediaSemanal.setText(formatarHorasMinutos(mediaHoras7d) + " / dia");
-        lblMediaMensal.setText(formatarHorasMinutos(mediaHoras30d) + " / dia");
-
-        aplicarCorCardMeta(pnlCardMediaSemanal, mediaHoras7d, temMeta, min, max, new Color(255, 102, 0));
-        aplicarCorCardMeta(pnlCardMediaMensal, mediaHoras30d, temMeta, min, max, new Color(0, 51, 255));
-
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        for (Map.Entry<LocalDate, Long> entry : mapaSegundosPorDia.entrySet()) {
-            double horasDia = entry.getValue() / 3600.0;
-            String status = "Sem meta informada";
-            if (temMeta) {
-                if (horasDia < min) {
-                    status = "Não Atende (Abaixo do Mínimo)";
-                } else if (horasDia > max) {
-                    status = "Não Atende (Acima do Máximo)";
-                } else {
-                    status = "Atende (Dentro da Meta)";
-                }
-            }
-            modelo.addRow(new Object[]{
-                entry.getKey().format(fmt),
-                formatarHorasMinutos(horasDia),
-                temMeta ? String.format("%.1fh", alvo) : "-",
-                temMeta ? String.format("%.1fh - %.1fh", min, max) : "-",
-                status
-            });
-        }
-    }
 
     private void aplicarCorCardMeta(javax.swing.JPanel painel, double mediaHoras, boolean temMeta, double min, double max, Color corPadrao) {
         if (!temMeta) {
@@ -582,8 +620,8 @@ public class TelaIndTarefaAcomp extends javax.swing.JInternalFrame {
                                     .addGap(23, 23, 23)
                                     .addComponent(jLabel2))))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 26, Short.MAX_VALUE)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 435, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(34, 34, 34))
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 463, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap())
                     .addGroup(layout.createSequentialGroup()
                         .addGap(135, 135, 135)
                         .addComponent(btnRelatorio, javax.swing.GroupLayout.PREFERRED_SIZE, 144, javax.swing.GroupLayout.PREFERRED_SIZE)
