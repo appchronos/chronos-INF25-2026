@@ -57,7 +57,7 @@ public class CardTarefa extends javax.swing.JPanel {
     }
 
     public void setProgramacao(Timestamp tsCriacao, Timestamp tsPrevisao) {
-        this.dtCriacao = (tsCriacao != null) ? tsCriacao.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES) : null;
+        this.dtCriacao = null;
         this.dtPrevisao = (tsPrevisao != null) ? tsPrevisao.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES) : null;
 
         if (this.dtPrevisao == null) {
@@ -68,29 +68,135 @@ public class CardTarefa extends javax.swing.JPanel {
         } else {
             Duration duracaoEmCache = Modelos.GerenciadorLocal.obterDuracaoPrevista(this.idTarefa);
 
-            if (duracaoEmCache != null) {
+            // Se existir no cache e for maior que 1 minuto (ou se foi realmente programada para 1 min), usa o cache
+            if (duracaoEmCache != null && duracaoEmCache.getSeconds() > 60) {
                 this.duracaoPrevista = duracaoEmCache;
-            } else if (this.dtCriacao != null) {
-                long totalMinutos = Math.max(0, Duration.between(this.dtCriacao, this.dtPrevisao).toMinutes());
-                this.duracaoPrevista = Duration.ofMinutes(totalMinutos);
-                Modelos.GerenciadorLocal.salvarDuracaoPrevista(this.idTarefa, this.duracaoPrevista);
             } else {
-                this.duracaoPrevista = null;
+                // Tenta deduzir pela diferença entre o primeiro 'Iniciada' no banco e a previsão original
+                LocalDateTime primeiroInicio = obterPrimeiroInicioDoBanco();
+                if (primeiroInicio != null && this.dtPrevisao.isAfter(primeiroInicio)) {
+                    long segs = Duration.between(primeiroInicio, this.dtPrevisao).getSeconds();
+                    this.duracaoPrevista = Duration.ofSeconds(segs);
+                    Modelos.GerenciadorLocal.salvarDuracaoPrevista(this.idTarefa, this.duracaoPrevista);
+                } else if (duracaoEmCache != null && !duracaoEmCache.isZero()) {
+                    this.duracaoPrevista = duracaoEmCache;
+                } else {
+                    // Tarefa antiga nunca iniciada cujo prazo já expirou: exibe a data/hora limite em vez de inventar 1 minuto
+                    this.duracaoPrevista = null;
+                }
             }
 
             if (this.duracaoPrevista != null) {
-                long totalSegundos = Math.max(0, this.duracaoPrevista.getSeconds());
-                long totalHoras = totalSegundos / 3600;
-                long totalMinutos = (totalSegundos % 3600) / 60;
-                long totalSegs = totalSegundos % 60;
-                lblPrevisao.setText(String.format("%02d:%02d:%02d", totalHoras, totalMinutos, totalSegs));
+                long totalSegundos = this.duracaoPrevista.getSeconds();
+                long h = totalSegundos / 3600;
+                long m = (totalSegundos % 3600) / 60;
+                long s = totalSegundos % 60;
+                String tempoFixo = String.format("%02d:%02d:%02d", h, m, s);
+
+                lblPrevisao.setText(tempoFixo);
+                lblPrevisao.setToolTipText("Duração prevista: " + tempoFixo + " (Previsão original: " + this.dtPrevisao.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + ")");
             } else {
                 lblPrevisao.setText(this.dtPrevisao.format(DateTimeFormatter.ofPattern("dd/MM HH:mm")));
+                lblPrevisao.setToolTipText("Prazo limite: " + this.dtPrevisao.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             }
-            lblPrevisao.setToolTipText("Prazo final: " + this.dtPrevisao.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         }
 
         verificarEConfigurarEstadoAtual();
+    }
+
+    private LocalDateTime obterPrimeiroInicioDoBanco() {
+        String sql = "SELECT dt_registro_acao FROM t_acao WHERE id_tarefa = ? AND tp_acao = 'Iniciada' ORDER BY id_acao ASC LIMIT 1";
+        try (PreparedStatement pst = conexao.prepareStatement(sql)) {
+            pst.setInt(1, this.idTarefa);
+            try (ResultSet rs = pst.executeQuery()) {
+                if (rs.next() && rs.getTimestamp("dt_registro_acao") != null) {
+                    return rs.getTimestamp("dt_registro_acao").toLocalDateTime().truncatedTo(ChronoUnit.MINUTES);
+                }
+            }
+        } catch (SQLException ignored) {
+        }
+        return null;
+    }
+    
+    private void verificarEConfigurarEstadoAtual() {
+        if (this.conexao == null) {
+            return;
+        }
+
+        if (cronometro != null && cronometro.isRunning()) {
+            cronometro.stop();
+        }
+
+        String sql = "SELECT tp_acao, dt_registro_acao FROM t_acao WHERE id_tarefa = ? ORDER BY id_acao ASC";
+        try (PreparedStatement pst = conexao.prepareStatement(sql)) {
+            pst.setInt(1, this.idTarefa);
+            try (ResultSet rs = pst.executeQuery()) {
+                LocalDateTime ultimoInicio = null;
+                LocalDateTime ultimoFim = null;
+                String ultimaAcao = null;
+
+                while (rs.next()) {
+                    String acao = rs.getString("tp_acao");
+                    Timestamp ts = rs.getTimestamp("dt_registro_acao");
+                    if (ts == null) {
+                        continue;
+                    }
+                    ultimaAcao = acao;
+                    if ("Iniciada".equals(acao)) {
+                        ultimoInicio = ts.toLocalDateTime();
+                        ultimoFim = null;
+                    } else if ("Finalizada".equals(acao)) {
+                        ultimoFim = ts.toLocalDateTime();
+                    }
+                }
+
+                if ("Iniciada".equals(ultimaAcao) && ultimoInicio != null) {
+                    long totalSegs = Math.max(0, Duration.between(ultimoInicio, LocalDateTime.now()).getSeconds());
+                    this.horas = (int) (totalSegs / 3600);
+                    this.minutos = (int) ((totalSegs % 3600) / 60);
+                    this.segundos = (int) (totalSegs % 60);
+                    this.dtFinalizacao = null;
+
+                    lblCronometro.setText(String.format("%02d:%02d:%02d", horas, minutos, segundos));
+                    chkConcluido.setSelected(false);
+                    btnIniciar.setEnabled(false);
+                    btnFinalizar.setEnabled(true);
+                    atualizarStatusPrazo();
+                    atualizarValorTempo();
+                    cronometro.start();
+                } else if ("Finalizada".equals(ultimaAcao) && ultimoFim != null) {
+                    long totalSegs = (ultimoInicio != null)
+                            ? Math.max(0, Duration.between(ultimoInicio, ultimoFim).getSeconds())
+                            : 0;
+                    this.horas = (int) (totalSegs / 3600);
+                    this.minutos = (int) ((totalSegs % 3600) / 60);
+                    this.segundos = (int) (totalSegs % 60);
+                    this.dtFinalizacao = ultimoFim;
+
+                    lblCronometro.setText(String.format("%02d:%02d:%02d", horas, minutos, segundos));
+                    chkConcluido.setSelected(true);
+                    btnIniciar.setEnabled(true);
+                    btnFinalizar.setEnabled(false);
+                    atualizarStatusPrazo();
+                    atualizarValorTempo();
+                } else {
+                    boolean concluidaLocal = Modelos.GerenciadorLocal.tarefaConcluidaLocalmente(this.idTarefa);
+                    this.horas = 0;
+                    this.minutos = 0;
+                    this.segundos = 0;
+                    this.dtFinalizacao = null;
+
+                    lblCronometro.setText("00:00:00");
+                    chkConcluido.setSelected(concluidaLocal);
+                    btnIniciar.setEnabled(true);
+                    btnFinalizar.setEnabled(false);
+                    resetarCorStatus();
+                    atualizarValorTempo();
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao verificar estado da tarefa: " + e.getMessage());
+        }
     }
 
     private void resetarCorStatus() {
@@ -99,139 +205,35 @@ public class CardTarefa extends javax.swing.JPanel {
     }
 
     private void atualizarStatusPrazo() {
-        // Garante que o nome da tarefa NUNCA mude de cor
         lblNome.setForeground(corPadraoNome);
 
-        // Aplica verde ou vermelho APENAS no cronômetro (tempo) se houver prazo programado
         if (this.dtPrevisao == null) {
             lblCronometro.setForeground(corPadraoCronometro);
             return;
         }
 
-        // Se acabou de ser iniciada/resetada (00:00:00) e ainda não concluída, mantém a cor padrão
-        if (!chkConcluido.isSelected() && cronometro.isRunning() && horas == 0 && minutos == 0 && segundos == 0) {
+        long segundosDecorridos = (this.horas * 3600L) + (this.minutos * 60L) + this.segundos;
+
+        if (!chkConcluido.isSelected() && segundosDecorridos == 0) {
             lblCronometro.setForeground(corPadraoCronometro);
             return;
         }
 
-        LocalDateTime limiteReferencia = (this.prazoCicloAtual != null) ? this.prazoCicloAtual : this.dtPrevisao;
-
-        LocalDateTime momentoComparacao;
-        if (chkConcluido.isSelected() && this.dtFinalizacao != null) {
-            momentoComparacao = this.dtFinalizacao;
+        boolean foraDoPrazo;
+        if (this.duracaoPrevista != null) {
+            foraDoPrazo = segundosDecorridos > this.duracaoPrevista.getSeconds();
         } else {
-            momentoComparacao = LocalDateTime.now();
+            LocalDateTime momentoComparacao = (chkConcluido.isSelected() && this.dtFinalizacao != null)
+                    ? this.dtFinalizacao
+                    : LocalDateTime.now();
+            foraDoPrazo = momentoComparacao.isAfter(this.dtPrevisao);
         }
-
-        boolean foraDoPrazo = momentoComparacao.isAfter(limiteReferencia);
 
         if (foraDoPrazo) {
-            lblCronometro.setForeground(new Color(204, 0, 0)); // Vermelho (fora do prazo)
+            lblCronometro.setForeground(new Color(204, 0, 0));
         } else {
-            lblCronometro.setForeground(new Color(0, 153, 0)); // Verde (dentro ou igual ao prazo)
+            lblCronometro.setForeground(new Color(0, 153, 0));
         }
-    }
-
-    private void verificarEConfigurarEstadoAtual() {
-        boolean concluidaLocal = Modelos.GerenciadorLocal.tarefaConcluidaLocalmente(this.idTarefa);
-
-        // Busca as últimas ações no banco para restaurar cronômetro e estado com precisão
-        String sql = "SELECT tp_acao, dt_registro_acao FROM t_acao WHERE id_tarefa = ? ORDER BY id_acao DESC LIMIT 2";
-        try (PreparedStatement pst = conexao.prepareStatement(sql)) {
-            pst.setInt(1, this.idTarefa);
-            try (ResultSet rs = pst.executeQuery()) {
-                if (rs.next()) {
-                    String ultimaAcao = rs.getString("tp_acao");
-                    Timestamp dataRegistro = rs.getTimestamp("dt_registro_acao");
-
-                    if (!concluidaLocal && "Iniciada".equals(ultimaAcao) && dataRegistro != null) {
-                        LocalDateTime inicio = dataRegistro.toLocalDateTime();
-                        LocalDateTime agora = LocalDateTime.now();
-                        Duration diferenca = Duration.between(inicio, agora);
-
-                        long totalSegundos = Math.max(0, diferenca.getSeconds());
-                        this.horas = (int) (totalSegundos / 3600);
-                        this.minutos = (int) ((totalSegundos % 3600) / 60);
-                        this.segundos = (int) (totalSegundos % 60);
-
-                        lblCronometro.setText(String.format("%02d:%02d:%02d", horas, minutos, segundos));
-
-                        if (this.dtPrevisao != null) {
-                            if (inicio.isBefore(this.dtPrevisao)) {
-                                this.prazoCicloAtual = this.dtPrevisao;
-                            } else if (this.duracaoPrevista != null && !this.duracaoPrevista.isZero()) {
-                                this.prazoCicloAtual = inicio.plus(this.duracaoPrevista);
-                            } else {
-                                this.prazoCicloAtual = this.dtPrevisao;
-                            }
-                        }
-
-                        cronometro.start();
-                        btnIniciar.setEnabled(false);
-                        btnFinalizar.setEnabled(true);
-                        chkConcluido.setSelected(false);
-                        this.dtFinalizacao = null;
-
-                    } else if ("Finalizada".equals(ultimaAcao) || concluidaLocal) {
-                        cronometro.stop();
-                        btnIniciar.setEnabled(true);
-                        btnFinalizar.setEnabled(false);
-                        chkConcluido.setSelected(true);
-
-                        LocalDateTime fim = (dataRegistro != null) ? dataRegistro.toLocalDateTime() : LocalDateTime.now();
-                        this.dtFinalizacao = fim;
-
-                        // Preserva o tempo decorrido da última execução finalizada sem zerar indevidamente
-                        if ("Finalizada".equals(ultimaAcao) && rs.next()) {
-                            String acaoAnterior = rs.getString("tp_acao");
-                            Timestamp dataInicioAnterior = rs.getTimestamp("dt_registro_acao");
-                            if ("Iniciada".equals(acaoAnterior) && dataInicioAnterior != null) {
-                                LocalDateTime inicioAnterior = dataInicioAnterior.toLocalDateTime();
-                                long totalSegundos = Math.max(0, Duration.between(inicioAnterior, fim).getSeconds());
-                                this.horas = (int) (totalSegundos / 3600);
-                                this.minutos = (int) ((totalSegundos % 3600) / 60);
-                                this.segundos = (int) (totalSegundos % 60);
-                                lblCronometro.setText(String.format("%02d:%02d:%02d", horas, minutos, segundos));
-
-                                if (this.dtPrevisao != null) {
-                                    if (inicioAnterior.isBefore(this.dtPrevisao)) {
-                                        this.prazoCicloAtual = this.dtPrevisao;
-                                    } else if (this.duracaoPrevista != null && !this.duracaoPrevista.isZero()) {
-                                        this.prazoCicloAtual = inicioAnterior.plus(this.duracaoPrevista);
-                                    }
-                                }
-                            } else {
-                                this.horas = 0;
-                                this.minutos = 0;
-                                this.segundos = 0;
-                                lblCronometro.setText("00:00:00");
-                            }
-                        } else if (!"Finalizada".equals(ultimaAcao)) {
-                            this.horas = 0;
-                            this.minutos = 0;
-                            this.segundos = 0;
-                            lblCronometro.setText("00:00:00");
-                        }
-                    }
-                } else {
-                    btnIniciar.setEnabled(true);
-                    btnFinalizar.setEnabled(false);
-                    chkConcluido.setSelected(concluidaLocal);
-                    this.dtFinalizacao = concluidaLocal ? LocalDateTime.now() : null;
-                    if (concluidaLocal) {
-                        this.horas = 0;
-                        this.minutos = 0;
-                        this.segundos = 0;
-                        lblCronometro.setText("00:00:00");
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            System.out.println("Erro ao verificar estado da tarefa: " + e.getMessage());
-        }
-
-        atualizarStatusPrazo();
-        atualizarValorTempo();
     }
 
     public void IniciarTarefa() {
@@ -336,9 +338,6 @@ public class CardTarefa extends javax.swing.JPanel {
         String descAtual = lblDescricao.getText();
         String valorTexto = lblValor.getText().replace("R$", "").replace(".", "").replace(",", ".").trim();
 
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-        String previsaoAtual = (this.dtPrevisao != null) ? this.dtPrevisao.format(fmt) : "";
-
         String novoNome = JOptionPane.showInputDialog(this, "Digite o novo nome da tarefa:", nomeAtual);
         if (novoNome == null || novoNome.trim().isEmpty()) {
             return;
@@ -364,55 +363,13 @@ public class CardTarefa extends javax.swing.JPanel {
             return;
         }
 
-        String novaPrevisaoStr = JOptionPane.showInputDialog(
-                this,
-                "Programar conclusão (dd/MM/yyyy HH:mm) ou deixe vazio para sem prazo:",
-                previsaoAtual
-        );
-        if (novaPrevisaoStr == null) {
-            return;
-        }
-
-        Timestamp tsPrevisao = null;
-        Timestamp tsCriacao = (this.dtCriacao != null) ? Timestamp.valueOf(this.dtCriacao) : null;
-
-        if (!novaPrevisaoStr.trim().isEmpty()) {
-            try {
-                LocalDateTime novaPrevisao = LocalDateTime.parse(novaPrevisaoStr.trim(), fmt);
-                tsPrevisao = Timestamp.valueOf(novaPrevisao);
-
-                // Se a tarefa não tinha programação antes ou se o prazo mudou, define início de referência
-                if (tsCriacao == null || !novaPrevisao.equals(this.dtPrevisao)) {
-                    tsCriacao = Timestamp.valueOf(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
-                }
-            } catch (java.time.format.DateTimeParseException e) {
-                JOptionPane.showMessageDialog(this, "Data/hora inválida! Use o formato dd/MM/yyyy HH:mm (ex: 25/12/2026 18:30).");
-                return;
-            }
-        } else {
-            tsCriacao = null;
-        }
-
-        String sql = "UPDATE t_tarefa SET nm_tarefa = ?, ds_tarefa = ?, vl_tarefa = ?, dt_criacao = ?, dt_previsao = ? WHERE id_tarefa = ?";
+        String sql = "UPDATE t_tarefa SET nm_tarefa = ?, ds_tarefa = ?, vl_tarefa = ? WHERE id_tarefa = ?";
 
         try (PreparedStatement pst = conexao.prepareStatement(sql)) {
             pst.setString(1, novoNome);
             pst.setString(2, novaDescricao);
             pst.setDouble(3, novoValor);
-
-            if (tsCriacao != null) {
-                pst.setTimestamp(4, tsCriacao);
-            } else {
-                pst.setNull(4, java.sql.Types.TIMESTAMP);
-            }
-
-            if (tsPrevisao != null) {
-                pst.setTimestamp(5, tsPrevisao);
-            } else {
-                pst.setNull(5, java.sql.Types.TIMESTAMP);
-            }
-
-            pst.setInt(6, this.idTarefa);
+            pst.setInt(4, this.idTarefa);
             pst.executeUpdate();
 
             this.valorTarefa = novoValor;
@@ -420,12 +377,6 @@ public class CardTarefa extends javax.swing.JPanel {
             lblDescricao.setText(novaDescricao);
             lblValor.setText("R$ " + String.format("%.2f", novoValor));
 
-            // Atualiza a duração prevista em cache e reflete no card imediatamente
-            if (tsPrevisao != null && tsCriacao != null) {
-                long mins = Math.max(0, Duration.between(tsCriacao.toLocalDateTime(), tsPrevisao.toLocalDateTime()).toMinutes());
-                Modelos.GerenciadorLocal.salvarDuracaoPrevista(this.idTarefa, Duration.ofMinutes(mins));
-            }
-            setProgramacao(tsCriacao, tsPrevisao);
             atualizarValorTempo();
 
             JOptionPane.showMessageDialog(this, "Tarefa atualizada com sucesso!");
@@ -580,7 +531,7 @@ public class CardTarefa extends javax.swing.JPanel {
 
         lblValor.setText("Valor Tarefa");
 
-        btnFinalizar.setBackground(new java.awt.Color(0, 153, 0));
+        btnFinalizar.setBackground(new java.awt.Color(0, 51, 255));
         btnFinalizar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnFinalizar.setForeground(new java.awt.Color(255, 255, 255));
         btnFinalizar.setText("Finalizar");

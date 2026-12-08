@@ -55,14 +55,14 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
         DefaultTableModel modelo = (DefaultTableModel) tblProgramadas.getModel();
         modelo.setRowCount(0);
 
-        String sql = "SELECT t.id_tarefa, tp.nm_topico, t.nm_tarefa, t.dt_previsao, "
-                + "(SELECT a.dt_registro_acao FROM t_acao a WHERE a.id_tarefa = t.id_tarefa AND a.tp_acao = 'Finalizada' ORDER BY a.id_acao DESC LIMIT 1) AS dt_finalizada, "
-                + "COALESCE((SELECT SUM(TIMESTAMPDIFF(MINUTE, ("
-                + "   SELECT a2.dt_registro_acao FROM t_acao a2 WHERE a2.id_tarefa = a.id_tarefa AND a2.tp_acao = 'Iniciada' AND a2.dt_registro_acao < a.dt_registro_acao ORDER BY a2.dt_registro_acao DESC LIMIT 1"
-                + "), a.dt_registro_acao)) FROM t_acao a WHERE a.id_tarefa = t.id_tarefa AND a.tp_acao = 'Finalizada'), 0) AS tempo_min "
-                + "FROM t_tarefa t INNER JOIN t_topico tp ON t.id_topico = tp.id_topico "
-                + "WHERE t.id_usuario = ? AND t.dt_previsao IS NOT NULL "
-                + "ORDER BY t.dt_previsao DESC";
+        String sql = "SELECT t.id_tarefa, tp.nm_topico, t.nm_tarefa, "
+                + "NULLIF(t.dt_previsao, '0000-00-00 00:00:00') AS dt_previsao_valida, "
+                + "a.id_acao, a.tp_acao, NULLIF(a.dt_registro_acao, '0000-00-00 00:00:00') AS dt_acao "
+                + "FROM t_tarefa t "
+                + "INNER JOIN t_topico tp ON t.id_topico = tp.id_topico "
+                + "LEFT JOIN t_acao a ON a.id_tarefa = t.id_tarefa "
+                + "WHERE t.id_usuario = ? AND NULLIF(t.dt_previsao, '0000-00-00 00:00:00') IS NOT NULL "
+                + "ORDER BY t.id_tarefa DESC, a.id_acao ASC";
 
         int totalProg = 0;
         int qtdNoPrazo = 0;
@@ -71,72 +71,206 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
         LocalDateTime agora = LocalDateTime.now();
 
+        class RegistroProg {
+
+            String topico;
+            String tarefa;
+            LocalDateTime prazoLimite;
+            LocalDateTime dtFim;
+            long segundosGastos;
+            boolean emAndamento;
+            boolean atende;
+            String statusTexto;
+        }
+
+        java.util.List<RegistroProg> listaRegistros = new java.util.ArrayList<>();
+
         try (PreparedStatement pst = obterConexao().prepareStatement(sql)) {
             pst.setInt(1, idUsuario);
             try (ResultSet rs = pst.executeQuery()) {
+                int idTarefaAtual = -1;
+                String topicoAtual = null;
+                String nomeTarefaAtual = null;
+                LocalDateTime previsaoOriginal = null;
+                java.time.Duration duracaoPrevistaFixa = null;
+                LocalDateTime inicioCicloAtual = null;
+                boolean teveAlgumaAcao = false;
+
                 while (rs.next()) {
-                    totalProg++;
-                    String topico = rs.getString("nm_topico");
-                    String tarefa = rs.getString("nm_tarefa");
-                    Timestamp tsPrev = rs.getTimestamp("dt_previsao");
-                    Timestamp tsFim = rs.getTimestamp("dt_finalizada");
-                    int tempoMin = rs.getInt("tempo_min");
-
-                    LocalDateTime prazo = tsPrev.toLocalDateTime();
-                    String statusTexto;
-                    String dataFimTexto;
-                    boolean atende;
-
-                    if (tsFim != null) {
-                        LocalDateTime fim = tsFim.toLocalDateTime();
-                        dataFimTexto = fim.format(fmt);
-                        if (!fim.isAfter(prazo)) {
-                            qtdNoPrazo++;
-                            statusTexto = "Atende (Concluída no Prazo)";
-                            atende = true;
-                        } else {
-                            qtdForaPrazo++;
-                            statusTexto = "Não Atende (Concluída Atrasada)";
-                            atende = false;
-                        }
-                    } else {
-                        dataFimTexto = "Não concluída";
-                        if (agora.isAfter(prazo)) {
-                            qtdForaPrazo++;
-                            statusTexto = "Não Atende (Prazo Expirado)";
-                            atende = false;
-                        } else {
-                            statusTexto = "Em Andamento (Dentro do Prazo)";
-                            atende = true;
-                        }
+                    int idTarefa = rs.getInt("id_tarefa");
+                    Timestamp tsPrev = rs.getTimestamp("dt_previsao_valida");
+                    if (tsPrev == null) {
+                        continue;
                     }
 
-                    boolean exibir = false;
-                    if ("Todas".equals(filtro)) {
-                        exibir = true;
-                    } else if ("No Prazo (Atendidas)".equals(filtro) && tsFim != null && atende) {
-                        exibir = true;
-                    } else if ("Fora do Prazo (Não Atendidas)".equals(filtro) && !atende) {
-                        exibir = true;
-                    } else if ("Em Andamento".equals(filtro) && tsFim == null && atende) {
-                        exibir = true;
+                    if (idTarefa != idTarefaAtual) {
+                        if (idTarefaAtual != -1) {
+                            if (inicioCicloAtual != null) {
+                                RegistroProg reg = new RegistroProg();
+                                reg.topico = topicoAtual;
+                                reg.tarefa = nomeTarefaAtual;
+                                reg.prazoLimite = (duracaoPrevistaFixa != null)
+                                        ? inicioCicloAtual.plus(duracaoPrevistaFixa)
+                                        : previsaoOriginal;
+                                reg.dtFim = null;
+                                reg.segundosGastos = Math.max(0, java.time.Duration.between(inicioCicloAtual, agora).getSeconds());
+                                reg.emAndamento = true;
+                                if (agora.isAfter(reg.prazoLimite)) {
+                                    reg.atende = false;
+                                    reg.statusTexto = "Não Atende";
+                                } else {
+                                    reg.atende = true;
+                                    reg.statusTexto = "Em Andamento";
+                                }
+                                listaRegistros.add(reg);
+                            } else if (!teveAlgumaAcao) {
+                                RegistroProg reg = new RegistroProg();
+                                reg.topico = topicoAtual;
+                                reg.tarefa = nomeTarefaAtual;
+                                reg.prazoLimite = previsaoOriginal;
+                                reg.dtFim = null;
+                                reg.segundosGastos = 0;
+                                reg.emAndamento = true;
+                                if (agora.isAfter(previsaoOriginal)) {
+                                    reg.atende = false;
+                                    reg.statusTexto = "Não Atende";
+                                } else {
+                                    reg.atende = true;
+                                    reg.statusTexto = "Em Andamento";
+                                }
+                                listaRegistros.add(reg);
+                            }
+                        }
+
+                        idTarefaAtual = idTarefa;
+                        topicoAtual = rs.getString("nm_topico");
+                        nomeTarefaAtual = rs.getString("nm_tarefa");
+                        previsaoOriginal = tsPrev.toLocalDateTime();
+                        duracaoPrevistaFixa = Modelos.GerenciadorLocal.obterDuracaoPrevista(idTarefa);
+                        inicioCicloAtual = null;
+                        teveAlgumaAcao = false;
                     }
 
-                    if (exibir) {
-                        String tempoFmt = String.format("%dh %02dm", tempoMin / 60, tempoMin % 60);
-                        modelo.addRow(new Object[]{
-                            topico,
-                            tarefa,
-                            prazo.format(fmt),
-                            dataFimTexto,
-                            tempoFmt,
-                            statusTexto
-                        });
+                    String tpAcao = rs.getString("tp_acao");
+                    Timestamp tsAcao = rs.getTimestamp("dt_acao");
+
+                    if (tpAcao != null && tsAcao != null) {
+                        teveAlgumaAcao = true;
+                        LocalDateTime dtAcao = tsAcao.toLocalDateTime();
+
+                        if ("Iniciada".equals(tpAcao)) {
+                            inicioCicloAtual = dtAcao;
+                            if (duracaoPrevistaFixa == null && previsaoOriginal.isAfter(dtAcao)) {
+                                duracaoPrevistaFixa = java.time.Duration.between(dtAcao, previsaoOriginal);
+                                Modelos.GerenciadorLocal.salvarDuracaoPrevista(idTarefa, duracaoPrevistaFixa);
+                            }
+                        } else if ("Finalizada".equals(tpAcao)) {
+                            RegistroProg reg = new RegistroProg();
+                            reg.topico = topicoAtual;
+                            reg.tarefa = nomeTarefaAtual;
+                            reg.dtFim = dtAcao;
+                            reg.emAndamento = false;
+
+                            if (inicioCicloAtual != null) {
+                                reg.segundosGastos = Math.max(0, java.time.Duration.between(inicioCicloAtual, dtAcao).getSeconds());
+                                if (duracaoPrevistaFixa != null && !duracaoPrevistaFixa.isZero()) {
+                                    reg.prazoLimite = inicioCicloAtual.plus(duracaoPrevistaFixa);
+                                    reg.atende = reg.segundosGastos <= duracaoPrevistaFixa.getSeconds();
+                                } else {
+                                    reg.prazoLimite = previsaoOriginal;
+                                    reg.atende = !dtAcao.isAfter(previsaoOriginal);
+                                }
+                            } else {
+                                reg.segundosGastos = 0;
+                                reg.prazoLimite = previsaoOriginal;
+                                reg.atende = !dtAcao.isAfter(previsaoOriginal);
+                            }
+
+                            reg.statusTexto = reg.atende ? "Atende" : "Não Atende";
+                            listaRegistros.add(reg);
+
+                            inicioCicloAtual = null;
+                        }
+                    }
+                }
+
+                if (idTarefaAtual != -1) {
+                    if (inicioCicloAtual != null) {
+                        RegistroProg reg = new RegistroProg();
+                        reg.topico = topicoAtual;
+                        reg.tarefa = nomeTarefaAtual;
+                        reg.prazoLimite = (duracaoPrevistaFixa != null)
+                                ? inicioCicloAtual.plus(duracaoPrevistaFixa)
+                                : previsaoOriginal;
+                        reg.dtFim = null;
+                        reg.segundosGastos = Math.max(0, java.time.Duration.between(inicioCicloAtual, agora).getSeconds());
+                        reg.emAndamento = true;
+                        if (agora.isAfter(reg.prazoLimite)) {
+                            reg.atende = false;
+                            reg.statusTexto = "Não Atende";
+                        } else {
+                            reg.atende = true;
+                            reg.statusTexto = "Em Andamento";
+                        }
+                        listaRegistros.add(reg);
+                    } else if (!teveAlgumaAcao) {
+                        RegistroProg reg = new RegistroProg();
+                        reg.topico = topicoAtual;
+                        reg.tarefa = nomeTarefaAtual;
+                        reg.prazoLimite = previsaoOriginal;
+                        reg.dtFim = null;
+                        reg.segundosGastos = 0;
+                        reg.emAndamento = true;
+                        if (agora.isAfter(previsaoOriginal)) {
+                            reg.atende = false;
+                            reg.statusTexto = "Não Atende";
+                        } else {
+                            reg.atende = true;
+                            reg.statusTexto = "Em Andamento";
+                        }
+                        listaRegistros.add(reg);
                     }
                 }
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Erro ao carregar tarefas programadas: " + e.getMessage());
+        }
+
+        listaRegistros.sort((r1, r2) -> r2.prazoLimite.compareTo(r1.prazoLimite));
+
+        for (RegistroProg reg : listaRegistros) {
+            totalProg++;
+            if (!reg.emAndamento && reg.atende) {
+                qtdNoPrazo++;
+            } else if (!reg.atende) {
+                qtdForaPrazo++;
+            }
+
+            boolean exibir = false;
+            if ("Todas".equals(filtro)) {
+                exibir = true;
+            } else if ("No Prazo (Atendidas)".equals(filtro) && !reg.emAndamento && reg.atende) {
+                exibir = true;
+            } else if ("Fora do Prazo (Não Atendidas)".equals(filtro) && !reg.atende) {
+                exibir = true;
+            } else if ("Em Andamento".equals(filtro) && reg.emAndamento && reg.atende) {
+                exibir = true;
+            }
+
+            if (exibir) {
+                long totalMin = reg.segundosGastos / 60;
+                String tempoFmt = String.format("%dh %02dm", totalMin / 60, totalMin % 60);
+                String dataFimTexto = (reg.dtFim != null) ? reg.dtFim.format(fmt) : "Não concluída";
+
+                modelo.addRow(new Object[]{
+                    reg.topico,
+                    reg.tarefa,
+                    reg.prazoLimite.format(fmt),
+                    dataFimTexto,
+                    tempoFmt,
+                    reg.statusTexto
+                });
+            }
         }
 
         lblQtdTotalProg.setText(String.valueOf(totalProg));
@@ -153,7 +287,7 @@ public class TelaIndTarefaProg extends javax.swing.JInternalFrame {
     public TelaIndTarefaProg(TelaTarefa telaPrincipal) {
         initComponents();
         this.telaPrincipal = telaPrincipal;
-        lblMensagem.setText("Dica: Apenas tarefas criadas com Data/Hora Limite de Finalização entram neste indicador.");
+        lblMensagem.setText("Dica: Apenas tarefas criadas com Data/Hora Limite de Finalização entram neste indicador. Dúvidas aperte Ctrl + T");
         atualizarIndicadorProg();
     }
 

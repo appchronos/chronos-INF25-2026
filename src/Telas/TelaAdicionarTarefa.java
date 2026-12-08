@@ -269,9 +269,20 @@ public class TelaAdicionarTarefa extends javax.swing.JInternalFrame {
             }
         }
 
-        LocalDateTime agoraCriacao = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+        LocalDate dataCriacao = LocalDate.now();
+        LocalDateTime agoraComputador = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
         if (dataHora != null) {
             dataHora = dataHora.truncatedTo(ChronoUnit.MINUTES);
+        }
+
+        if (dataHora != null && !dataHora.isAfter(agoraComputador)) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "A Data/Hora Limite de Finalização deve ser maior que o horário atual!",
+                    "Previsão Inválida",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
         }
 
         String sql = "INSERT INTO t_tarefa (id_usuario, id_topico, nm_tarefa, ds_tarefa, vl_tarefa, dt_criacao, dt_previsao) VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -286,7 +297,7 @@ public class TelaAdicionarTarefa extends javax.swing.JInternalFrame {
             pstLocal.setString(3, nome);
             pstLocal.setString(4, descricao);
             pstLocal.setDouble(5, valor);
-            pstLocal.setTimestamp(6, Timestamp.valueOf(agoraCriacao));
+            pstLocal.setDate(6, java.sql.Date.valueOf(dataCriacao));
 
             if (dataHora != null) {
                 pstLocal.setTimestamp(7, Timestamp.valueOf(dataHora));
@@ -301,8 +312,8 @@ public class TelaAdicionarTarefa extends javax.swing.JInternalFrame {
                     try (ResultSet rsKeys = pstLocal.getGeneratedKeys()) {
                         if (rsKeys.next()) {
                             int idGerado = rsKeys.getInt(1);
-                            long mins = Math.max(0, Duration.between(agoraCriacao, dataHora).toMinutes());
-                            Modelos.GerenciadorLocal.salvarDuracaoPrevista(idGerado, Duration.ofMinutes(mins));
+                            long segundosPrevistos = Math.max(60, Duration.between(agoraComputador, dataHora).getSeconds());
+                            Modelos.GerenciadorLocal.salvarDuracaoPrevista(idGerado, Duration.ofSeconds(segundosPrevistos));
                         }
                     }
                 }
@@ -419,6 +430,7 @@ public class TelaAdicionarTarefa extends javax.swing.JInternalFrame {
         lblSelecionarTopico.setFont(new java.awt.Font("Tahoma", 1, 12)); // NOI18N
 
         btnFechar.setText("Cancelar");
+        btnFechar.setBackground(new java.awt.Color(255, 255, 204));
         btnFechar.setFont(new java.awt.Font("Tahoma", 1, 12)); // NOI18N
         btnFechar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -453,36 +465,35 @@ public class TelaAdicionarTarefa extends javax.swing.JInternalFrame {
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                         .addGap(0, 210, Short.MAX_VALUE)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                            .addComponent(lblObservacao)
+                            .addGroup(layout.createSequentialGroup()
                                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(lblObservacao)
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(lblValor1, javax.swing.GroupLayout.Alignment.TRAILING)
-                                            .addComponent(lblValor, javax.swing.GroupLayout.Alignment.TRAILING)
-                                            .addComponent(lblDescricaoTarefa, javax.swing.GroupLayout.Alignment.TRAILING)
-                                            .addComponent(lblAdicionarTarefa, javax.swing.GroupLayout.Alignment.TRAILING)
-                                            .addComponent(lblSelecionarTopico, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 128, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                            .addComponent(lblCadPermissoes, javax.swing.GroupLayout.Alignment.TRAILING))
-                                        .addGap(18, 18, 18)
-                                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(txtNome, javax.swing.GroupLayout.PREFERRED_SIZE, 212, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                            .addComponent(txtDescricao, javax.swing.GroupLayout.PREFERRED_SIZE, 404, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                            .addComponent(txtValor, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                            .addComponent(cbTopico, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                                .addGroup(layout.createSequentialGroup()
-                                                    .addComponent(btnSugestaoIA)
-                                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                                    .addComponent(btnAdicionarTarefa))
-                                                .addComponent(programarTarefa, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))))
-                                .addGap(68, 68, 68))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                .addComponent(btnFechar)
-                                .addGap(367, 367, 367))))
+                                    .addComponent(lblValor1, javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addComponent(lblValor, javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addComponent(lblDescricaoTarefa, javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addComponent(lblAdicionarTarefa, javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addComponent(lblSelecionarTopico, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 128, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(lblCadPermissoes, javax.swing.GroupLayout.Alignment.TRAILING))
+                                .addGap(18, 18, 18)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(txtNome, javax.swing.GroupLayout.PREFERRED_SIZE, 212, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(txtDescricao, javax.swing.GroupLayout.PREFERRED_SIZE, 404, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(txtValor, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(cbTopico, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                        .addGroup(layout.createSequentialGroup()
+                                            .addComponent(btnSugestaoIA)
+                                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                            .addComponent(btnAdicionarTarefa))
+                                        .addComponent(programarTarefa, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))))
+                        .addGap(68, 68, 68))
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(lblMensagem)
                         .addGap(0, 0, Short.MAX_VALUE))))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 154, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(334, 334, 334))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)

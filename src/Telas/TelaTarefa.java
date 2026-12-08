@@ -201,17 +201,13 @@ public class TelaTarefa extends javax.swing.JFrame {
                 Timestamp dtCriacao = null;
                 Timestamp dtPrevisao = null;
                 try {
-                    dtCriacao = rsLocal.getTimestamp("dt_criacao");
-                } catch (SQLException ignored) {
-                }
-                try {
                     dtPrevisao = rsLocal.getTimestamp("dt_previsao");
                 } catch (SQLException ignored) {
                 }
 
                 CardTarefa card = new CardTarefa(this.getConexao(), id);
                 card.setExibirDados(nome, desc, valor);
-                card.setProgramacao(dtCriacao, dtPrevisao);
+                card.setProgramacao(null, dtPrevisao);
 
                 card.setOnTarefaIniciadaListener(new CardTarefa.OnTarefaIniciadaListener() {
                     @Override

@@ -206,6 +206,7 @@ public class TelaConta extends javax.swing.JInternalFrame {
             }
         });
 
+        bntVoltar.setBackground(new java.awt.Color(255, 255, 204));
         bntVoltar.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         bntVoltar.setForeground(new java.awt.Color(0, 51, 255));
         bntVoltar.setText("Voltar");
